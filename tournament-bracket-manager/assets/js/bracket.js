@@ -23,11 +23,18 @@
      * INIT
      * ----------------------------------------------------------------*/
 
-    document.addEventListener('DOMContentLoaded', function () {
+    function init() {
         initGearButtons();
         initPathHighlighting();
         initPopoverClose();
-    });
+    }
+
+    // The script may load after DOMContentLoaded (footer enqueue).
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
 
     /* ------------------------------------------------------------------
      * GEAR ICON → OPEN POPOVER
