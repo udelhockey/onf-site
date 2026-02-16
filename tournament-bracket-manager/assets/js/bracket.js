@@ -1,0 +1,422 @@
+/**
+ * Tournament Bracket Manager – Frontend Bracket JS
+ *
+ * Handles: gear icon popover, AJAX advance/clear, player path hover highlighting.
+ * No jQuery dependency.
+ */
+(function () {
+    'use strict';
+
+    /* ------------------------------------------------------------------
+     * REFERENCES
+     * ----------------------------------------------------------------*/
+
+    var popover      = document.getElementById('tbm-match-popover');
+    var currentMatch = null;   // The .tbm-match element the popover is attached to.
+    var currentBracket = null; // The closest .tbm-bracket wrapper.
+
+    /* ------------------------------------------------------------------
+     * INIT
+     * ----------------------------------------------------------------*/
+
+    document.addEventListener('DOMContentLoaded', function () {
+        initGearButtons();
+        initPathHighlighting();
+        initPopoverClose();
+    });
+
+    /* ------------------------------------------------------------------
+     * GEAR ICON → OPEN POPOVER
+     * ----------------------------------------------------------------*/
+
+    function initGearButtons() {
+        document.addEventListener('click', function (e) {
+            var gear = e.target.closest('.tbm-match-admin-gear');
+            if (!gear) return;
+
+            e.stopPropagation();
+            var match = gear.closest('.tbm-match');
+            if (!match) return;
+
+            currentMatch   = match;
+            currentBracket = match.closest('.tbm-bracket');
+            openPopover(match);
+        });
+    }
+
+    function openPopover(matchEl) {
+        if (!popover) return;
+
+        var status      = matchEl.getAttribute('data-status');
+        var matchId     = matchEl.getAttribute('data-match-id');
+        var players     = matchEl.querySelectorAll('.tbm-match-player[data-player-id]');
+        var bracket     = matchEl.closest('.tbm-bracket');
+        var scoreEnabled = bracket && bracket.getAttribute('data-score-enabled') === '1';
+
+        var body = popover.querySelector('.tbm-popover-body');
+        body.innerHTML = '';
+
+        // Show loading/error as hidden.
+        popover.querySelector('.tbm-popover-loading').style.display = 'none';
+        popover.querySelector('.tbm-popover-error').style.display   = 'none';
+
+        if (status === 'ready' && players.length === 2) {
+            buildReadyPopover(body, players, scoreEnabled);
+        } else if (status === 'completed') {
+            buildCompletedPopover(body, players);
+        } else {
+            return; // Nothing to show.
+        }
+
+        // Position and show.
+        popover.style.display = 'block';
+        positionPopover(matchEl);
+    }
+
+    /* ------------------------------------------------------------------
+     * POPOVER CONTENT BUILDERS
+     * ----------------------------------------------------------------*/
+
+    function buildReadyPopover(body, players, scoreEnabled) {
+        var title = popover.querySelector('.tbm-popover-title');
+        if (title) title.textContent = 'Select Winner';
+
+        for (var i = 0; i < players.length; i++) {
+            var p    = players[i];
+            var pid  = p.getAttribute('data-player-id');
+            var name = (p.querySelector('.tbm-player-name') || {}).textContent || 'Player';
+            var img  = p.querySelector('.tbm-player-thumb');
+            var src  = img ? img.src : '';
+
+            var row = document.createElement('div');
+            row.className = 'tbm-popover-player';
+            row.setAttribute('data-player-id', pid);
+
+            row.innerHTML =
+                '<img src="' + escAttr(src) + '" class="tbm-popover-thumb" alt="">' +
+                '<span class="tbm-popover-name">' + escHtml(name) + '</span>' +
+                (scoreEnabled ? '<input type="number" class="tbm-popover-score" placeholder="Score" min="0" data-slot="' + (i + 1) + '">' : '') +
+                '<button type="button" class="tbm-popover-select-btn" title="Select as winner">&#10003;</button>';
+
+            body.appendChild(row);
+
+            if (i === 0) {
+                var vs = document.createElement('div');
+                vs.className = 'tbm-popover-vs';
+                vs.textContent = 'vs';
+                body.appendChild(vs);
+            }
+        }
+
+        // Bind click handlers — clicking the row OR the ✓ button selects the winner.
+        var rows = body.querySelectorAll('.tbm-popover-player');
+        rows.forEach(function (row) {
+            row.addEventListener('click', function (e) {
+                // Don't trigger if clicking inside the score input.
+                if (e.target.classList.contains('tbm-popover-score')) return;
+                selectWinner(row);
+            });
+        });
+    }
+
+    function buildCompletedPopover(body, players) {
+        var title = popover.querySelector('.tbm-popover-title');
+        if (title) title.textContent = 'Match Result';
+
+        for (var i = 0; i < players.length; i++) {
+            var p    = players[i];
+            var pid  = p.getAttribute('data-player-id');
+            var name = (p.querySelector('.tbm-player-name') || {}).textContent || 'Player';
+            var img  = p.querySelector('.tbm-player-thumb');
+            var src  = img ? img.src : '';
+            var isWinner = p.classList.contains('tbm-winner');
+
+            var row = document.createElement('div');
+            row.className = 'tbm-popover-player' + (isWinner ? ' tbm-popover-winner-highlight' : '');
+            row.setAttribute('data-player-id', pid);
+
+            var scoreEl = p.querySelector('.tbm-player-score');
+            var scoreText = scoreEl ? scoreEl.textContent : '';
+
+            row.innerHTML =
+                '<img src="' + escAttr(src) + '" class="tbm-popover-thumb" alt="">' +
+                '<span class="tbm-popover-name">' + escHtml(name) + (isWinner ? ' ★' : '') + '</span>' +
+                (scoreText ? '<span style="font-weight:600;margin-left:auto;">' + escHtml(scoreText) + '</span>' : '');
+
+            body.appendChild(row);
+
+            if (i === 0) {
+                var vs = document.createElement('div');
+                vs.className = 'tbm-popover-vs';
+                vs.textContent = 'vs';
+                body.appendChild(vs);
+            }
+        }
+
+        // Clear button.
+        var clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'tbm-popover-clear-btn';
+        clearBtn.textContent = 'Clear Result';
+        clearBtn.addEventListener('click', function () {
+            doClearResult();
+        });
+        body.appendChild(clearBtn);
+    }
+
+    /* ------------------------------------------------------------------
+     * POPOVER POSITIONING
+     * ----------------------------------------------------------------*/
+
+    function positionPopover(matchEl) {
+        var rect = matchEl.getBoundingClientRect();
+        var pw   = 260; // popover width
+        var gap  = 36;  // gap from match edge (accounts for gear icon)
+
+        var left = rect.right + gap;
+        var top  = rect.top + (rect.height / 2);
+
+        // If it would overflow the right edge, put it on the left.
+        if (left + pw > window.innerWidth - 10) {
+            left = rect.left - pw - 12;
+        }
+
+        // Vertical: center on the match, but keep on screen.
+        var ph = popover.offsetHeight || 200;
+        top = top - (ph / 2);
+        if (top < 10) top = 10;
+        if (top + ph > window.innerHeight - 10) top = window.innerHeight - ph - 10;
+
+        popover.style.left = left + 'px';
+        popover.style.top  = top + 'px';
+    }
+
+    /* ------------------------------------------------------------------
+     * POPOVER CLOSE
+     * ----------------------------------------------------------------*/
+
+    function initPopoverClose() {
+        // Close button.
+        document.addEventListener('click', function (e) {
+            if (e.target.closest('.tbm-popover-close')) {
+                closePopover();
+            }
+        });
+
+        // Click outside.
+        document.addEventListener('mousedown', function (e) {
+            if (!popover || popover.style.display === 'none') return;
+            if (!popover.contains(e.target) && !e.target.closest('.tbm-match-admin-gear')) {
+                closePopover();
+            }
+        });
+
+        // Escape key.
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closePopover();
+            }
+        });
+    }
+
+    function closePopover() {
+        if (popover) {
+            popover.style.display = 'none';
+        }
+        currentMatch = null;
+        currentBracket = null;
+    }
+
+    /* ------------------------------------------------------------------
+     * AJAX: ADVANCE WINNER
+     * ----------------------------------------------------------------*/
+
+    function selectWinner(row) {
+        if (!currentMatch || !currentBracket) return;
+
+        var winnerId     = row.getAttribute('data-player-id');
+        var tournamentId = currentBracket.getAttribute('data-tournament-id');
+        var matchId      = currentMatch.getAttribute('data-match-id');
+
+        // Collect scores if present.
+        var body = popover.querySelector('.tbm-popover-body');
+        var scoreInputs = body.querySelectorAll('.tbm-popover-score');
+        var p1Score = '';
+        var p2Score = '';
+        scoreInputs.forEach(function (inp) {
+            if (inp.getAttribute('data-slot') === '1') p1Score = inp.value;
+            if (inp.getAttribute('data-slot') === '2') p2Score = inp.value;
+        });
+
+        showPopoverLoading();
+
+        var data = new FormData();
+        data.append('action', 'tbm_advance_winner');
+        data.append('nonce', tbmBracket.nonce);
+        data.append('tournament_id', tournamentId);
+        data.append('match_id', matchId);
+        data.append('winner_id', winnerId);
+        if (p1Score !== '') data.append('player_1_score', p1Score);
+        if (p2Score !== '') data.append('player_2_score', p2Score);
+
+        fetch(tbmBracket.ajaxUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: data
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+            if (resp.success && resp.data.html) {
+                replaceBracketHTML(currentBracket, resp.data.html);
+                closePopover();
+            } else {
+                showPopoverError(resp.data && resp.data.message ? resp.data.message : 'An error occurred.');
+            }
+        })
+        .catch(function () {
+            showPopoverError('Network error. Please try again.');
+        });
+    }
+
+    /* ------------------------------------------------------------------
+     * AJAX: CLEAR RESULT
+     * ----------------------------------------------------------------*/
+
+    function doClearResult() {
+        if (!currentMatch || !currentBracket) return;
+
+        var tournamentId = currentBracket.getAttribute('data-tournament-id');
+        var matchId      = currentMatch.getAttribute('data-match-id');
+
+        showPopoverLoading();
+
+        var data = new FormData();
+        data.append('action', 'tbm_clear_result');
+        data.append('nonce', tbmBracket.nonce);
+        data.append('tournament_id', tournamentId);
+        data.append('match_id', matchId);
+
+        fetch(tbmBracket.ajaxUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: data
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+            if (resp.success && resp.data.html) {
+                replaceBracketHTML(currentBracket, resp.data.html);
+                closePopover();
+            } else {
+                showPopoverError(resp.data && resp.data.message ? resp.data.message : 'An error occurred.');
+            }
+        })
+        .catch(function () {
+            showPopoverError('Network error. Please try again.');
+        });
+    }
+
+    /* ------------------------------------------------------------------
+     * BRACKET HTML REPLACEMENT
+     * ----------------------------------------------------------------*/
+
+    function replaceBracketHTML(bracketEl, newHTML) {
+        // Replace everything inside .tbm-bracket except the popover.
+        // The AJAX returns the inner bracket (header + body), so we replace
+        // all children of .tbm-bracket that aren't the popover.
+        var temp = document.createElement('div');
+        temp.innerHTML = newHTML;
+
+        // Remove old header + body.
+        var oldHeader = bracketEl.querySelector('.tbm-bracket-header');
+        var oldBody   = bracketEl.querySelector('.tbm-bracket-body');
+        if (oldHeader) oldHeader.remove();
+        if (oldBody) oldBody.remove();
+
+        // Prepend new header + body.
+        var newHeader = temp.querySelector('.tbm-bracket-header');
+        var newBody   = temp.querySelector('.tbm-bracket-body');
+
+        if (newHeader) bracketEl.insertBefore(newHeader, bracketEl.firstChild);
+        if (newBody) {
+            if (newHeader && newHeader.nextSibling) {
+                bracketEl.insertBefore(newBody, newHeader.nextSibling);
+            } else {
+                bracketEl.appendChild(newBody);
+            }
+        }
+
+        // Re-init event listeners (since DOM was replaced).
+        // Gear buttons use event delegation on document, so no re-init needed.
+        // Path highlighting also uses delegation, so we're fine.
+    }
+
+    /* ------------------------------------------------------------------
+     * POPOVER HELPERS
+     * ----------------------------------------------------------------*/
+
+    function showPopoverLoading() {
+        if (!popover) return;
+        popover.querySelector('.tbm-popover-body').style.display    = 'none';
+        popover.querySelector('.tbm-popover-error').style.display   = 'none';
+        popover.querySelector('.tbm-popover-loading').style.display = 'block';
+    }
+
+    function showPopoverError(msg) {
+        if (!popover) return;
+        popover.querySelector('.tbm-popover-loading').style.display = 'none';
+        var errEl = popover.querySelector('.tbm-popover-error');
+        errEl.textContent = msg;
+        errEl.style.display = 'block';
+        popover.querySelector('.tbm-popover-body').style.display = 'block';
+    }
+
+    /* ------------------------------------------------------------------
+     * PLAYER PATH HIGHLIGHTING
+     * ----------------------------------------------------------------*/
+
+    function initPathHighlighting() {
+        document.addEventListener('mouseenter', function (e) {
+            var player = e.target.closest('.tbm-match-player[data-player-id]');
+            if (!player) return;
+
+            var playerId = player.getAttribute('data-player-id');
+            var bracket  = player.closest('.tbm-bracket');
+            if (!bracket || !playerId) return;
+
+            // Find all matches in this bracket containing this player.
+            var allPlayers = bracket.querySelectorAll('.tbm-match-player[data-player-id="' + playerId + '"]');
+            allPlayers.forEach(function (p) {
+                var match = p.closest('.tbm-match');
+                if (match) match.classList.add('tbm-path-highlight');
+            });
+        }, true);
+
+        document.addEventListener('mouseleave', function (e) {
+            var player = e.target.closest('.tbm-match-player[data-player-id]');
+            if (!player) return;
+
+            var bracket = player.closest('.tbm-bracket');
+            if (!bracket) return;
+
+            var highlighted = bracket.querySelectorAll('.tbm-path-highlight');
+            highlighted.forEach(function (el) {
+                el.classList.remove('tbm-path-highlight');
+            });
+        }, true);
+    }
+
+    /* ------------------------------------------------------------------
+     * UTILITIES
+     * ----------------------------------------------------------------*/
+
+    function escHtml(str) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str || ''));
+        return div.innerHTML;
+    }
+
+    function escAttr(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+})();

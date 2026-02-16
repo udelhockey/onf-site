@@ -290,10 +290,13 @@ class TBM_Ajax {
         $version = (int) get_post_meta( $tournament_id, '_tbm_match_version', true );
         update_post_meta( $tournament_id, '_tbm_match_version', $version + 1 );
 
-        // TODO Phase 2: return rendered bracket HTML.
+        // Return rendered bracket HTML.
+        $frontend = TBM_Plugin::get_instance()->frontend;
+        $html     = $frontend->render_bracket_html( $tournament_id );
+
         wp_send_json_success( array(
             'message' => __( 'Winner advanced.', 'tournament-bracket-manager' ),
-            'html'    => '', // Populated in Phase 2.
+            'html'    => $html,
         ) );
     }
 
@@ -338,10 +341,13 @@ class TBM_Ajax {
         $version = (int) get_post_meta( $tournament_id, '_tbm_match_version', true );
         update_post_meta( $tournament_id, '_tbm_match_version', $version + 1 );
 
-        // TODO Phase 2: return rendered bracket HTML.
+        // Return rendered bracket HTML.
+        $frontend = TBM_Plugin::get_instance()->frontend;
+        $html     = $frontend->render_bracket_html( $tournament_id );
+
         wp_send_json_success( array(
             'message' => __( 'Result cleared.', 'tournament-bracket-manager' ),
-            'html'    => '',
+            'html'    => $html,
         ) );
     }
 }

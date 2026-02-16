@@ -1,0 +1,539 @@
+/**
+ * Tournament Bracket Manager – Frontend Bracket Styles
+ */
+
+/* ------------------------------------------------------------------
+ * CSS CUSTOM PROPERTIES (overridden by Settings in Phase 4)
+ * ----------------------------------------------------------------*/
+
+:root {
+    --tbm-header-bg:        #2c3e50;
+    --tbm-header-color:     #ffffff;
+    --tbm-match-bg:         #ffffff;
+    --tbm-match-border:     #dddddd;
+    --tbm-match-hover-bg:   #f5f5f5;
+    --tbm-winner-bg:        #e8f5e9;
+    --tbm-highlight-color:  #3498db;
+    --tbm-connector-color:  #cccccc;
+    --tbm-champion-bg:      #f1c40f;
+    --tbm-champion-color:   #2c3e50;
+    --tbm-thumb-size:       28px;
+}
+
+/* ------------------------------------------------------------------
+ * WRAPPER
+ * ----------------------------------------------------------------*/
+
+.tbm-bracket {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    position: relative;
+    overflow-x: auto;
+    padding-bottom: 20px;
+}
+
+.tbm-notice {
+    padding: 12px 16px;
+    background: #f0f0f0;
+    border-left: 4px solid #999;
+    color: #555;
+}
+
+/* ------------------------------------------------------------------
+ * ROUND HEADERS
+ * ----------------------------------------------------------------*/
+
+.tbm-bracket-header {
+    display: grid;
+    grid-template-columns: repeat(calc(var(--tbm-total-rounds) + 1), minmax(180px, 220px));
+    gap: 0;
+    margin-bottom: 0;
+}
+
+.tbm-round-label {
+    background: var(--tbm-header-bg);
+    color: var(--tbm-header-color);
+    text-align: center;
+    padding: 8px 12px;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-right: 1px solid rgba(255,255,255,0.15);
+}
+
+.tbm-round-label:last-child {
+    border-right: none;
+}
+
+/* ------------------------------------------------------------------
+ * BRACKET BODY – GRID
+ * ----------------------------------------------------------------*/
+
+.tbm-bracket-body {
+    display: grid;
+    grid-template-columns: repeat(calc(var(--tbm-total-rounds) + 1), minmax(180px, 220px));
+    gap: 0;
+    position: relative;
+}
+
+/* ------------------------------------------------------------------
+ * ROUND COLUMNS
+ * Each round is a flex column. Matches space evenly, doubling gap
+ * per round so they align with feeder matches.
+ * ----------------------------------------------------------------*/
+
+.tbm-round {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    padding: 16px 20px 16px 0;
+    min-height: 100px;
+    position: relative;
+}
+
+/* First round gets no extra top/bottom padding. */
+.tbm-round[data-round="1"] {
+    gap: 8px;
+}
+
+/* ------------------------------------------------------------------
+ * MATCH BOX
+ * ----------------------------------------------------------------*/
+
+.tbm-match {
+    position: relative;
+    background: var(--tbm-match-bg);
+    border: 1px solid var(--tbm-match-border);
+    border-radius: 4px;
+    min-width: 0;
+    flex-shrink: 0;
+}
+
+.tbm-match-player {
+    display: flex;
+    align-items: center;
+    padding: 6px 10px;
+    gap: 8px;
+    min-height: 36px;
+    cursor: default;
+    transition: background 0.15s;
+}
+
+.tbm-match-player + .tbm-match-player {
+    border-top: 1px solid var(--tbm-match-border);
+}
+
+.tbm-match-player:hover {
+    background: var(--tbm-match-hover-bg);
+}
+
+.tbm-match-player.tbm-winner {
+    background: var(--tbm-winner-bg);
+    font-weight: 600;
+}
+
+.tbm-match-player.tbm-slot-empty {
+    opacity: 0.45;
+}
+
+.tbm-match-player.tbm-slot-empty:hover {
+    background: transparent;
+}
+
+.tbm-empty-label {
+    font-style: italic;
+    color: #999;
+}
+
+.tbm-player-thumb {
+    width: var(--tbm-thumb-size);
+    height: var(--tbm-thumb-size);
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.tbm-player-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.tbm-player-score {
+    margin-left: auto;
+    font-weight: 600;
+    min-width: 20px;
+    text-align: center;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+/* ------------------------------------------------------------------
+ * CONNECTOR LINES
+ *
+ * Each match draws:
+ *   ::after  → horizontal line from the right edge of the match outward
+ *   ::before → on odd matches, nothing extra; on even matches, a vertical
+ *              bar connecting this match to its sibling above, plus a
+ *              horizontal line into the next round.
+ *
+ * We use a simpler approach: a single ::after on every match that draws a
+ * short horizontal connector to the right. Then a wrapper pseudo-element
+ * on the round column draws the vertical merging lines.
+ *
+ * Because pure-CSS bracket connectors are notoriously finicky across
+ * varying bracket sizes, we keep them minimal and rely on the grid
+ * alignment to make the bracket readable.
+ * ----------------------------------------------------------------*/
+
+.tbm-match::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: -20px;
+    width: 20px;
+    height: 0;
+    border-top: 2px solid var(--tbm-connector-color);
+}
+
+/* Don't draw connector out of the final-round match (it goes to champion). */
+.tbm-round:nth-last-child(2) .tbm-match::after {
+    right: -20px;
+}
+
+/* Hide connector on champion column. */
+.tbm-champion-round .tbm-match::after,
+.tbm-champion-round .tbm-champion-banner::after {
+    display: none;
+}
+
+/* Incoming connector on left side of matches in round 2+. */
+.tbm-round:not([data-round="1"]) .tbm-match::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -20px;
+    width: 20px;
+    height: 0;
+    border-top: 2px solid var(--tbm-connector-color);
+}
+
+/* ------------------------------------------------------------------
+ * PATH HIGHLIGHTING
+ * ----------------------------------------------------------------*/
+
+.tbm-match.tbm-path-highlight {
+    box-shadow: 0 0 0 2px var(--tbm-highlight-color);
+    z-index: 2;
+    border-color: var(--tbm-highlight-color);
+}
+
+/* Flash animation after advancing a winner. */
+@keyframes tbm-flash-green {
+    0%   { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.6); }
+    50%  { box-shadow: 0 0 0 4px rgba(76, 175, 80, 0.3); }
+    100% { box-shadow: none; }
+}
+
+.tbm-match.tbm-flash {
+    animation: tbm-flash-green 0.6s ease-out;
+}
+
+/* ------------------------------------------------------------------
+ * CHAMPION BANNER
+ * ----------------------------------------------------------------*/
+
+.tbm-champion-round {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.tbm-champion-banner {
+    background: var(--tbm-champion-bg);
+    color: var(--tbm-champion-color);
+    text-align: center;
+    padding: 20px 16px;
+    border-radius: 6px;
+    min-width: 140px;
+}
+
+.tbm-champion-thumb {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    margin: 0 auto 8px;
+    border: 3px solid rgba(255,255,255,0.5);
+}
+
+.tbm-champion-label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    opacity: 0.7;
+    margin-bottom: 4px;
+}
+
+.tbm-champion-name {
+    display: block;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* ------------------------------------------------------------------
+ * GEAR ICON (Admin only)
+ * ----------------------------------------------------------------*/
+
+.tbm-match-admin-gear {
+    position: absolute;
+    top: 50%;
+    right: -32px;
+    transform: translateY(-50%);
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    opacity: 0;
+    transition: opacity 0.2s, background 0.2s;
+    font-size: 14px;
+    line-height: 1;
+}
+
+/* Show on match hover. */
+.tbm-match:hover .tbm-match-admin-gear {
+    opacity: 0.7;
+}
+
+.tbm-match-admin-gear:hover {
+    opacity: 1 !important;
+    background: #0073aa;
+    color: #fff;
+    border-color: #0073aa;
+}
+
+.tbm-match-admin-gear .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+/* Hide gear on pending / bye matches. */
+.tbm-match[data-status="pending"] .tbm-match-admin-gear,
+.tbm-match[data-status="bye"] .tbm-match-admin-gear {
+    display: none;
+}
+
+/* ------------------------------------------------------------------
+ * POPOVER
+ * ----------------------------------------------------------------*/
+
+.tbm-match-popover {
+    position: fixed;
+    z-index: 100000;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+    width: 260px;
+    font-size: 14px;
+}
+
+.tbm-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid #eee;
+}
+
+.tbm-popover-title {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.tbm-popover-close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: #999;
+    padding: 0;
+    line-height: 1;
+}
+
+.tbm-popover-close:hover {
+    color: #333;
+}
+
+.tbm-popover-body {
+    padding: 10px 14px;
+}
+
+.tbm-popover-player {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.tbm-popover-player:hover {
+    background: #f0f6fc;
+}
+
+.tbm-popover-player.tbm-popover-winner-highlight {
+    background: var(--tbm-winner-bg);
+}
+
+.tbm-popover-thumb {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.tbm-popover-name {
+    flex: 1;
+    font-weight: 500;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tbm-popover-score {
+    width: 48px;
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    text-align: center;
+    font-size: 13px;
+}
+
+.tbm-popover-select-btn {
+    background: #0073aa;
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.tbm-popover-player:hover .tbm-popover-select-btn {
+    opacity: 1;
+}
+
+.tbm-popover-select-btn:hover {
+    background: #005a87;
+}
+
+.tbm-popover-vs {
+    text-align: center;
+    color: #999;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    padding: 2px 0;
+}
+
+.tbm-popover-clear-btn {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px;
+    background: #f0f0f0;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    text-align: center;
+    color: #b32d2e;
+}
+
+.tbm-popover-clear-btn:hover {
+    background: #fee;
+    border-color: #b32d2e;
+}
+
+.tbm-popover-loading {
+    padding: 14px;
+    text-align: center;
+    color: #666;
+    font-size: 13px;
+}
+
+.tbm-popover-loading .spinner {
+    float: none;
+    margin: 0 6px 0 0;
+    vertical-align: middle;
+}
+
+.tbm-popover-error {
+    padding: 10px 14px;
+    color: #b32d2e;
+    font-size: 13px;
+}
+
+/* ------------------------------------------------------------------
+ * RESPONSIVE
+ * ----------------------------------------------------------------*/
+
+@media (max-width: 768px) {
+    .tbm-bracket-header,
+    .tbm-bracket-body {
+        grid-template-columns: repeat(calc(var(--tbm-total-rounds) + 1), 160px);
+    }
+
+    .tbm-player-thumb {
+        width: 22px;
+        height: 22px;
+    }
+
+    .tbm-player-name {
+        font-size: 12px;
+    }
+
+    .tbm-match-player {
+        padding: 4px 8px;
+        gap: 6px;
+    }
+
+    .tbm-round {
+        padding-right: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .tbm-bracket-header,
+    .tbm-bracket-body {
+        grid-template-columns: repeat(calc(var(--tbm-total-rounds) + 1), 140px);
+    }
+}
