@@ -7,16 +7,12 @@ defined( 'ABSPATH' ) || exit;
 
 class TBM_Frontend {
 
-    /** @var bool Track whether we need to enqueue assets. */
-    private $enqueue_assets = false;
-
     /** @var bool Whether popover has been queued for output. */
     private $popover_queued = false;
 
     public function __construct() {
         add_shortcode( 'tournament_bracket', array( $this, 'shortcode' ) );
-        add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
-        add_action( 'wp_footer', array( $this, 'print_late_scripts' ), 5 );
+        add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
         add_action( 'wp_footer', array( $this, 'print_popover' ), 99 );
     }
 
@@ -40,7 +36,9 @@ class TBM_Frontend {
             return '<p class="tbm-notice">' . esc_html__( "This tournament hasn't started yet.", 'tournament-bracket-manager' ) . '</p>';
         }
 
-        $this->enqueue_assets = true;
+        if ( current_user_can( 'manage_tournament_brackets' ) ) {
+            $this->popover_queued = true;
+        }
 
         return $this->render_bracket_wrapper( $id );
     }
@@ -297,17 +295,18 @@ class TBM_Frontend {
     }
 
     /**
-     * Register (but don't enqueue) bracket assets.
+     * Enqueue bracket CSS and JS on the frontend.
      */
-    public function register_assets() {
-        wp_register_style(
+    public function enqueue_assets() {
+        wp_enqueue_style( 'dashicons' );
+        wp_enqueue_style(
             'tbm-bracket',
             TBM_PLUGIN_URL . 'assets/css/bracket.css',
             array( 'dashicons' ),
             TBM_VERSION
         );
 
-        wp_register_script(
+        wp_enqueue_script(
             'tbm-bracket',
             TBM_PLUGIN_URL . 'assets/js/bracket.js',
             array(),
@@ -320,18 +319,5 @@ class TBM_Frontend {
             'isAdmin' => current_user_can( 'manage_tournament_brackets' ),
             'nonce'   => wp_create_nonce( 'tbm_bracket_nonce' ),
         ) );
-    }
-
-    /**
-     * Enqueue assets in the footer only if a shortcode was rendered.
-     */
-    public function print_late_scripts() {
-        if ( ! $this->enqueue_assets ) {
-            return;
-        }
-
-        wp_enqueue_style( 'dashicons' );
-        wp_enqueue_style( 'tbm-bracket' );
-        wp_enqueue_script( 'tbm-bracket' );
     }
 }
