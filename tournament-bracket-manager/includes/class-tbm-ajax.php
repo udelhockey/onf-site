@@ -92,8 +92,22 @@ class TBM_Ajax {
         $score_enabled  = isset( $_POST['score_enabled'] ) && '1' === $_POST['score_enabled'];
 
         // Validate tournament exists.
-        if ( ! $tournament_id || 'tournament' !== get_post_type( $tournament_id ) ) {
+        $post = get_post( $tournament_id );
+        if ( ! $post || 'tournament' !== $post->post_type ) {
             wp_send_json_error( array( 'message' => __( 'Invalid tournament.', 'tournament-bracket-manager' ) ) );
+        }
+
+        // Auto-publish if the post is still an auto-draft or draft.
+        if ( in_array( $post->post_status, array( 'auto-draft', 'draft' ), true ) ) {
+            $title = $post->post_title;
+            if ( ! $title || 'Auto Draft' === $title ) {
+                $title = __( 'Tournament', 'tournament-bracket-manager' ) . ' ' . $tournament_id;
+            }
+            wp_update_post( array(
+                'ID'          => $tournament_id,
+                'post_status' => 'publish',
+                'post_title'  => $title,
+            ) );
         }
 
         // Validate minimum players.

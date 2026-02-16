@@ -113,12 +113,20 @@ class TBM_Bracket {
         }
 
         // Auto-advance bye winners into the next round.
-        foreach ( $matches as &$match ) {
+        // We collect bye advances first, then apply them, to avoid
+        // modifying $matches while iterating over it.
+        $bye_advances = array();
+        foreach ( $matches as $match ) {
             if ( 'bye' === $match['status'] && $match['winner_id'] && $match['next_match_id'] ) {
-                $matches = self::place_in_next_match( $matches, $match['id'], $match['winner_id'] );
+                $bye_advances[] = array(
+                    'source_match_id' => $match['id'],
+                    'player_id'       => $match['winner_id'],
+                );
             }
         }
-        unset( $match );
+        foreach ( $bye_advances as $adv ) {
+            $matches = self::place_in_next_match( $matches, $adv['source_match_id'], $adv['player_id'] );
+        }
 
         // Re-evaluate statuses for round 2+ matches that may now have both players.
         $matches = self::refresh_statuses( $matches );

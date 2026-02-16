@@ -410,7 +410,7 @@ class TBM_Admin {
         if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
             return;
         }
-        if ( ! current_user_can( 'manage_tournament_brackets', $post_id ) ) {
+        if ( ! current_user_can( 'manage_tournament_brackets' ) ) {
             return;
         }
 
