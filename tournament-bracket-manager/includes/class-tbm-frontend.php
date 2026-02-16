@@ -310,6 +310,9 @@ class TBM_Frontend {
             TBM_VERSION
         );
 
+        // Inject CSS custom properties from saved settings.
+        $this->inject_bracket_css_vars();
+
         wp_enqueue_script(
             'tbm-bracket',
             TBM_PLUGIN_URL . 'assets/js/bracket.js',
@@ -323,6 +326,47 @@ class TBM_Frontend {
             'isAdmin' => current_user_can( 'manage_tournament_brackets' ),
             'nonce'   => wp_create_nonce( 'tbm_bracket_nonce' ),
         ) );
+    }
+
+    /**
+     * Output inline CSS that maps saved settings → CSS custom properties.
+     */
+    private function inject_bracket_css_vars() {
+        $settings = wp_parse_args(
+            get_option( 'tbm_settings', array() ),
+            TBM_Settings::DEFAULTS
+        );
+
+        $map = array(
+            'header_bg'       => '--tbm-header-bg',
+            'header_color'    => '--tbm-header-color',
+            'match_bg'        => '--tbm-match-bg',
+            'match_border'    => '--tbm-match-border',
+            'match_hover_bg'  => '--tbm-match-hover-bg',
+            'winner_bg'       => '--tbm-winner-bg',
+            'highlight_color' => '--tbm-highlight-color',
+            'connector_color' => '--tbm-connector-color',
+            'champion_bg'     => '--tbm-champion-bg',
+            'champion_color'  => '--tbm-champion-color',
+        );
+
+        $css = ':root{';
+        foreach ( $map as $key => $var ) {
+            $val = isset( $settings[ $key ] ) ? $settings[ $key ] : TBM_Settings::DEFAULTS[ $key ];
+            $css .= $var . ':' . esc_attr( $val ) . ';';
+        }
+
+        // Thumbnail size.
+        $thumb = isset( $settings['player_thumb_size'] ) ? absint( $settings['player_thumb_size'] ) : 28;
+        $css  .= '--tbm-thumb-size:' . $thumb . 'px;';
+        $css  .= '}';
+
+        // Custom CSS.
+        if ( ! empty( $settings['custom_css'] ) ) {
+            $css .= "\n" . $settings['custom_css'];
+        }
+
+        wp_add_inline_style( 'tbm-bracket', $css );
     }
 
     /* ------------------------------------------------------------------
@@ -395,6 +439,9 @@ class TBM_Frontend {
             array( 'dashicons' ),
             TBM_VERSION
         );
+
+        // Inject the same CSS custom properties so the editor preview matches.
+        $this->inject_bracket_css_vars();
     }
 
     /**

@@ -100,10 +100,18 @@ class TBM_Admin {
     public function render_setup_meta_box( $post ) {
         $status         = get_post_meta( $post->ID, '_tbm_status', true ) ?: 'draft';
         $player_ids     = get_post_meta( $post->ID, '_tbm_player_ids', true ) ?: array();
-        $seeding_method = get_post_meta( $post->ID, '_tbm_seeding_method', true ) ?: 'manual';
+        $seeding_method = get_post_meta( $post->ID, '_tbm_seeding_method', true );
         $score_enabled  = get_post_meta( $post->ID, '_tbm_score_enabled', true );
         $matches        = get_post_meta( $post->ID, '_tbm_matches', true ) ?: array();
         $total_rounds   = get_post_meta( $post->ID, '_tbm_total_rounds', true ) ?: 0;
+
+        // Apply defaults from Settings for brand-new tournaments.
+        if ( '' === $seeding_method || false === $seeding_method ) {
+            $seeding_method = TBM_Settings::get( 'default_seeding_method' );
+        }
+        if ( '' === $score_enabled || false === $score_enabled ) {
+            $score_enabled = TBM_Settings::get( 'default_score_enabled' );
+        }
 
         wp_nonce_field( 'tbm_save_tournament', 'tbm_tournament_nonce' );
 
