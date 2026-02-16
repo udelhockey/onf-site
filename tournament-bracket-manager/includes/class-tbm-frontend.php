@@ -10,10 +10,14 @@ class TBM_Frontend {
     /** @var bool Track whether we need to enqueue assets. */
     private $enqueue_assets = false;
 
+    /** @var bool Whether popover has been queued for output. */
+    private $popover_queued = false;
+
     public function __construct() {
         add_shortcode( 'tournament_bracket', array( $this, 'shortcode' ) );
         add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
         add_action( 'wp_footer', array( $this, 'print_late_scripts' ), 5 );
+        add_action( 'wp_footer', array( $this, 'print_popover' ), 99 );
     }
 
     /* ------------------------------------------------------------------
@@ -63,9 +67,9 @@ class TBM_Frontend {
         $html .= $inner_html;
         $html .= '</div>';
 
-        // Popover HTML (once per page, for admins only).
-        if ( $is_admin ) {
-            $html .= $this->render_popover_html();
+        // Queue the popover for footer output (once per page, admin only).
+        if ( $is_admin && ! $this->popover_queued ) {
+            $this->popover_queued = true;
         }
 
         return $html;
@@ -280,6 +284,17 @@ class TBM_Frontend {
     /* ------------------------------------------------------------------
      * ASSET ENQUEUE
      * ----------------------------------------------------------------*/
+
+    /**
+     * Print the popover HTML in the footer — outside any bracket wrapper
+     * so it survives AJAX bracket replacements.
+     */
+    public function print_popover() {
+        if ( ! $this->popover_queued ) {
+            return;
+        }
+        echo $this->render_popover_html();
+    }
 
     /**
      * Register (but don't enqueue) bracket assets.

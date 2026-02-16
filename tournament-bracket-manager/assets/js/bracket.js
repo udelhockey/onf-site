@@ -11,9 +11,13 @@
      * REFERENCES
      * ----------------------------------------------------------------*/
 
-    var popover      = document.getElementById('tbm-match-popover');
     var currentMatch = null;   // The .tbm-match element the popover is attached to.
     var currentBracket = null; // The closest .tbm-bracket wrapper.
+
+    /** Always get a fresh reference — the element lives at body level. */
+    function getPopover() {
+        return document.getElementById('tbm-match-popover');
+    }
 
     /* ------------------------------------------------------------------
      * INIT
@@ -45,6 +49,7 @@
     }
 
     function openPopover(matchEl) {
+        var popover = getPopover();
         if (!popover) return;
 
         var status      = matchEl.getAttribute('data-status');
@@ -59,25 +64,26 @@
         // Show loading/error as hidden.
         popover.querySelector('.tbm-popover-loading').style.display = 'none';
         popover.querySelector('.tbm-popover-error').style.display   = 'none';
+        body.style.display = 'block';
 
         if (status === 'ready' && players.length === 2) {
-            buildReadyPopover(body, players, scoreEnabled);
+            buildReadyPopover(popover, body, players, scoreEnabled);
         } else if (status === 'completed') {
-            buildCompletedPopover(body, players);
+            buildCompletedPopover(popover, body, players);
         } else {
             return; // Nothing to show.
         }
 
         // Position and show.
         popover.style.display = 'block';
-        positionPopover(matchEl);
+        positionPopover(popover, matchEl);
     }
 
     /* ------------------------------------------------------------------
      * POPOVER CONTENT BUILDERS
      * ----------------------------------------------------------------*/
 
-    function buildReadyPopover(body, players, scoreEnabled) {
+    function buildReadyPopover(popover, body, players, scoreEnabled) {
         var title = popover.querySelector('.tbm-popover-title');
         if (title) title.textContent = 'Select Winner';
 
@@ -119,7 +125,7 @@
         });
     }
 
-    function buildCompletedPopover(body, players) {
+    function buildCompletedPopover(popover, body, players) {
         var title = popover.querySelector('.tbm-popover-title');
         if (title) title.textContent = 'Match Result';
 
@@ -168,7 +174,7 @@
      * POPOVER POSITIONING
      * ----------------------------------------------------------------*/
 
-    function positionPopover(matchEl) {
+    function positionPopover(popover, matchEl) {
         var rect = matchEl.getBoundingClientRect();
         var pw   = 260; // popover width
         var gap  = 36;  // gap from match edge (accounts for gear icon)
@@ -205,6 +211,7 @@
 
         // Click outside.
         document.addEventListener('mousedown', function (e) {
+            var popover = getPopover();
             if (!popover || popover.style.display === 'none') return;
             if (!popover.contains(e.target) && !e.target.closest('.tbm-match-admin-gear')) {
                 closePopover();
@@ -220,6 +227,7 @@
     }
 
     function closePopover() {
+        var popover = getPopover();
         if (popover) {
             popover.style.display = 'none';
         }
@@ -234,19 +242,21 @@
     function selectWinner(row) {
         if (!currentMatch || !currentBracket) return;
 
+        var popover = getPopover();
         var winnerId     = row.getAttribute('data-player-id');
         var tournamentId = currentBracket.getAttribute('data-tournament-id');
         var matchId      = currentMatch.getAttribute('data-match-id');
 
         // Collect scores if present.
-        var body = popover.querySelector('.tbm-popover-body');
-        var scoreInputs = body.querySelectorAll('.tbm-popover-score');
         var p1Score = '';
         var p2Score = '';
-        scoreInputs.forEach(function (inp) {
-            if (inp.getAttribute('data-slot') === '1') p1Score = inp.value;
-            if (inp.getAttribute('data-slot') === '2') p2Score = inp.value;
-        });
+        if (popover) {
+            var scoreInputs = popover.querySelectorAll('.tbm-popover-score');
+            scoreInputs.forEach(function (inp) {
+                if (inp.getAttribute('data-slot') === '1') p1Score = inp.value;
+                if (inp.getAttribute('data-slot') === '2') p2Score = inp.value;
+            });
+        }
 
         showPopoverLoading();
 
@@ -355,6 +365,7 @@
      * ----------------------------------------------------------------*/
 
     function showPopoverLoading() {
+        var popover = getPopover();
         if (!popover) return;
         popover.querySelector('.tbm-popover-body').style.display    = 'none';
         popover.querySelector('.tbm-popover-error').style.display   = 'none';
@@ -362,6 +373,7 @@
     }
 
     function showPopoverError(msg) {
+        var popover = getPopover();
         if (!popover) return;
         popover.querySelector('.tbm-popover-loading').style.display = 'none';
         var errEl = popover.querySelector('.tbm-popover-error');
