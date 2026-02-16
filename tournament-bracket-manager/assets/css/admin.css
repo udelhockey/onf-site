@@ -1,0 +1,332 @@
+/**
+ * Tournament Bracket Manager – Admin Styles
+ */
+
+/* ------------------------------------------------------------------
+ * GENERAL
+ * ----------------------------------------------------------------*/
+
+.tbm-field-group {
+    margin-bottom: 16px;
+}
+
+.tbm-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+
+.tbm-radio {
+    display: inline-block;
+    margin-right: 16px;
+    font-weight: 400;
+}
+
+.tbm-checkbox-label {
+    font-weight: 400;
+}
+
+.tbm-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #ddd;
+    margin: 16px 0;
+}
+
+/* ------------------------------------------------------------------
+ * PLAYER SEARCH
+ * ----------------------------------------------------------------*/
+
+.tbm-player-search-wrap {
+    position: relative;
+    max-width: 400px;
+}
+
+.tbm-player-search-wrap input[type="text"] {
+    width: 100%;
+}
+
+.tbm-search-results {
+    position: absolute;
+    z-index: 100;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-top: none;
+    max-height: 240px;
+    overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.tbm-search-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    font-size: 13px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.tbm-search-item:last-child {
+    border-bottom: none;
+}
+
+.tbm-search-item:hover {
+    background: #f0f0f0;
+}
+
+.tbm-search-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.tbm-search-empty {
+    padding: 10px;
+    color: #888;
+    font-size: 13px;
+}
+
+.tbm-player-count {
+    color: #666;
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+/* ------------------------------------------------------------------
+ * SEED LIST (DRAFT – SORTABLE)
+ * ----------------------------------------------------------------*/
+
+.tbm-seed-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: 500px;
+}
+
+.tbm-seed-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    margin-bottom: 2px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    font-size: 13px;
+    cursor: default;
+}
+
+.tbm-seed-item.ui-sortable-helper {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.tbm-seed-item.ui-sortable-placeholder {
+    visibility: visible !important;
+    background: #f0f6fc;
+    border: 1px dashed #72aee6;
+}
+
+.tbm-seed-handle {
+    cursor: grab;
+    color: #999;
+    flex-shrink: 0;
+}
+
+.tbm-seed-handle:active {
+    cursor: grabbing;
+}
+
+.tbm-seed-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: #2271b1;
+    color: #fff;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.tbm-seed-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.tbm-seed-name {
+    flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tbm-remove-player {
+    background: none;
+    border: none;
+    color: #b32d2e;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+    flex-shrink: 0;
+    opacity: 0.6;
+}
+
+.tbm-remove-player:hover {
+    opacity: 1;
+}
+
+/* ------------------------------------------------------------------
+ * SEED LIST (ACTIVE – READ-ONLY)
+ * ----------------------------------------------------------------*/
+
+.tbm-seed-list-readonly {
+    max-width: 500px;
+    padding-left: 0;
+}
+
+.tbm-seed-readonly-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 13px;
+}
+
+.tbm-seed-readonly-item img {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+/* ------------------------------------------------------------------
+ * SUMMARY TABLE
+ * ----------------------------------------------------------------*/
+
+.tbm-summary-table {
+    margin-bottom: 16px;
+}
+
+.tbm-summary-table th {
+    text-align: left;
+    padding: 4px 12px 4px 0;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tbm-summary-table td {
+    padding: 4px 0;
+}
+
+/* ------------------------------------------------------------------
+ * SHORTCODE
+ * ----------------------------------------------------------------*/
+
+.tbm-shortcode-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tbm-shortcode {
+    padding: 6px 10px;
+    background: #f0f0f0;
+    border-radius: 3px;
+    font-size: 13px;
+    user-select: all;
+}
+
+/* List table shortcode */
+.tbm-shortcode-inline {
+    display: inline-block;
+    padding: 2px 6px;
+    background: #f0f0f0;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.tbm-shortcode-inline:hover {
+    background: #e0e0e0;
+}
+
+/* ------------------------------------------------------------------
+ * STATUS BADGES
+ * ----------------------------------------------------------------*/
+
+.tbm-status-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.tbm-status-draft {
+    background: #ddd;
+    color: #555;
+}
+
+.tbm-status-started {
+    background: #d5e5f5;
+    color: #1d4ed8;
+}
+
+.tbm-status-in_progress {
+    background: #fef3cd;
+    color: #92600a;
+}
+
+.tbm-status-completed {
+    background: #d4edda;
+    color: #155724;
+}
+
+/* ------------------------------------------------------------------
+ * STATUS META BOX (SIDE)
+ * ----------------------------------------------------------------*/
+
+.tbm-status-box p {
+    margin: 8px 0;
+}
+
+.tbm-publish-actions {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #ddd;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tbm-publish-actions .deletion {
+    color: #b32d2e;
+    text-decoration: none;
+}
+
+.tbm-publish-actions .deletion:hover {
+    color: #a00;
+}
