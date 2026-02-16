@@ -27,6 +27,18 @@
         initActionButtons();
         initCopyButtons();
         syncHiddenInput();
+
+        // Reset WordPress "unsaved changes" detection after our JS initialises
+        // hidden inputs — otherwise WP thinks the form is dirty on load.
+        setTimeout(function () {
+            if (window.wp && wp.data && wp.data.dispatch) {
+                try { wp.data.dispatch('core/editor').autosave(); } catch (e) {}
+            }
+            // Classic editor fallback: reset the dirty flag.
+            if (typeof postL10n !== 'undefined') {
+                $(window).off('beforeunload.edit-post');
+            }
+        }, 500);
     });
 
     /* ------------------------------------------------------------------
