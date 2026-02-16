@@ -14,6 +14,10 @@ class TBM_Frontend {
         add_shortcode( 'tournament_bracket', array( $this, 'shortcode' ) );
         add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
         add_action( 'wp_footer', array( $this, 'print_popover' ), 99 );
+
+        // Gutenberg block.
+        add_action( 'init', array( $this, 'register_block' ) );
+        add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_block_editor_assets' ) );
     }
 
     /* ------------------------------------------------------------------
@@ -319,5 +323,118 @@ class TBM_Frontend {
             'isAdmin' => current_user_can( 'manage_tournament_brackets' ),
             'nonce'   => wp_create_nonce( 'tbm_bracket_nonce' ),
         ) );
+    }
+
+    /* ------------------------------------------------------------------
+     * GUTENBERG BLOCK
+     * ----------------------------------------------------------------*/
+
+    /**
+     * Register the dynamic block.
+     */
+    public function register_block() {
+        if ( ! function_exists( 'register_block_type' ) ) {
+            return;
+        }
+
+        register_block_type( 'tbm/tournament-bracket', array(
+            'render_callback' => array( $this, 'render_block' ),
+            'attributes'      => array(
+                'tournamentId' => array(
+                    'type'    => 'number',
+                    'default' => 0,
+                ),
+            ),
+        ) );
+    }
+
+    /**
+     * Server-side render callback for the block.
+     */
+    public function render_block( $attributes ) {
+        $id = isset( $attributes['tournamentId'] ) ? absint( $attributes['tournamentId'] ) : 0;
+
+        if ( ! $id || 'tournament' !== get_post_type( $id ) ) {
+            return '';
+        }
+
+        $status = get_post_meta( $id, '_tbm_status', true );
+        if ( 'draft' === $status || ! $status ) {
+            return '<p class="tbm-notice">' . esc_html__( "This tournament hasn't started yet.", 'tournament-bracket-manager' ) . '</p>';
+        }
+
+        // Queue popover for admin on frontend (not in editor).
+        if ( ! is_admin() && current_user_can( 'manage_tournament_brackets' ) ) {
+            $this->popover_queued = true;
+        }
+
+        return $this->render_bracket_wrapper( $id );
+    }
+
+    /**
+     * Enqueue editor-only assets for the block.
+     */
+    public function enqueue_block_editor_assets() {
+        wp_enqueue_script(
+            'tbm-block-editor',
+            TBM_PLUGIN_URL . 'assets/js/block.js',
+            array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render' ),
+            TBM_VERSION,
+            true
+        );
+
+        // Pass tournament list to the editor so the dropdown works without REST.
+        wp_localize_script( 'tbm-block-editor', 'tbmBlockData', array(
+            'tournaments' => $this->get_tournament_options(),
+        ) );
+
+        // Bracket CSS in the editor for ServerSideRender preview.
+        wp_enqueue_style(
+            'tbm-bracket',
+            TBM_PLUGIN_URL . 'assets/css/bracket.css',
+            array( 'dashicons' ),
+            TBM_VERSION
+        );
+    }
+
+    /**
+     * Get a list of tournaments for the block editor dropdown.
+     *
+     * @return array [ { id, title, status } ]
+     */
+    private function get_tournament_options() {
+        $posts = get_posts( array(
+            'post_type'   => 'tournament',
+            'post_status' => 'publish',
+            'numberposts' => 100,
+            'orderby'     => 'title',
+            'order'       => 'ASC',
+        ) );
+
+        $options = array();
+        $status_labels = array(
+            'draft'       => __( 'Draft', 'tournament-bracket-manager' ),
+            'started'     => __( 'Started', 'tournament-bracket-manager' ),
+            'in_progress' => __( 'In Progress', 'tournament-bracket-manager' ),
+            'completed'   => __( 'Completed', 'tournament-bracket-manager' ),
+        );
+
+        foreach ( $posts as $p ) {
+            $st    = get_post_meta( $p->ID, '_tbm_status', true ) ?: 'draft';
+            $label = isset( $status_labels[ $st ] ) ? $status_labels[ $st ] : $st;
+
+            // Only include tournaments that have been started.
+            if ( 'draft' === $st ) {
+                continue;
+            }
+
+            $options[] = array(
+                'id'     => $p->ID,
+                'title'  => $p->post_title,
+                'status' => $label,
+            );
+        }
+
+        return $options;
     }
 }
