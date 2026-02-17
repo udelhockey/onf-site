@@ -81,6 +81,8 @@
             buildCompletedPopover(popover, body, players, scheduleMode, currentDate);
         } else if (status === 'pending' && scheduleMode) {
             buildPendingSchedulePopover(popover, body, currentDate);
+        } else if (status === 'open') {
+            buildOpenSlotPopover(popover, body, matchEl, scheduleMode, currentDate);
         } else {
             return;
         }
@@ -286,6 +288,123 @@
         hint.className = 'tbm-popover-hint';
         hint.textContent = 'Players TBD — set a date for this upcoming match.';
         body.appendChild(hint);
+    }
+
+    function buildOpenSlotPopover(popover, body, matchEl, scheduleMode, currentDate) {
+        var title = popover.querySelector('.tbm-popover-title');
+        if (title) title.textContent = 'Assign Player';
+
+        if (scheduleMode) {
+            appendDateField(body, currentDate);
+        }
+
+        // Show existing player if one slot is filled.
+        var existingPlayers = matchEl.querySelectorAll('.tbm-match-player[data-player-id]');
+        if (existingPlayers.length > 0) {
+            var info = document.createElement('p');
+            info.className = 'tbm-popover-hint';
+            var existingName = (existingPlayers[0].querySelector('.tbm-player-name') || {}).textContent || 'A player';
+            info.textContent = existingName + ' is already in this match.';
+            body.appendChild(info);
+        }
+
+        // Player search input.
+        var searchWrap = document.createElement('div');
+        searchWrap.className = 'tbm-popover-search-wrap';
+        searchWrap.innerHTML =
+            '<input type="text" class="tbm-popover-search-input" placeholder="Search players…">' +
+            '<div class="tbm-popover-search-results"></div>';
+        body.appendChild(searchWrap);
+
+        var searchInput  = searchWrap.querySelector('.tbm-popover-search-input');
+        var resultsDiv   = searchWrap.querySelector('.tbm-popover-search-results');
+        var debounceTimer = null;
+
+        searchInput.addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            var q = searchInput.value.trim();
+            if (q.length < 2) { resultsDiv.innerHTML = ''; return; }
+            debounceTimer = setTimeout(function () { searchPlayers(q, resultsDiv); }, 300);
+        });
+
+        // Focus the search input.
+        setTimeout(function () { searchInput.focus(); }, 50);
+    }
+
+    function searchPlayers(query, resultsDiv) {
+        var data = new FormData();
+        data.append('action', 'tbm_search_players_frontend');
+        data.append('nonce', tbmBracket.nonce);
+        data.append('search', query);
+
+        fetch(tbmBracket.ajaxUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: data
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+            resultsDiv.innerHTML = '';
+            if (!resp.success || !resp.data.players || !resp.data.players.length) {
+                resultsDiv.innerHTML = '<div class="tbm-popover-hint">No players found.</div>';
+                return;
+            }
+            resp.data.players.forEach(function (p) {
+                var row = document.createElement('div');
+                row.className = 'tbm-popover-player';
+                row.innerHTML =
+                    '<img src="' + escAttr(p.thumbnail) + '" class="tbm-popover-thumb" alt="">' +
+                    '<span class="tbm-popover-name">' + escHtml(p.name) + '</span>' +
+                    '<button type="button" class="tbm-popover-select-btn" title="Assign">+</button>';
+                row.addEventListener('click', function () {
+                    doAssignPlayer(p.id);
+                });
+                resultsDiv.appendChild(row);
+            });
+        })
+        .catch(function () {
+            resultsDiv.innerHTML = '<div class="tbm-popover-hint">Search failed.</div>';
+        });
+    }
+
+    function doAssignPlayer(playerId) {
+        if (!currentMatch || !currentBracket) return;
+
+        var popover      = getPopover();
+        var tournamentId = currentBracket.getAttribute('data-tournament-id');
+        var matchId      = currentMatch.getAttribute('data-match-id');
+
+        // Get date if present.
+        var dateInput = popover ? popover.querySelector('.tbm-popover-date-input') : null;
+        var schedDate = dateInput ? dateInput.value : '';
+
+        showPopoverLoading();
+
+        var data = new FormData();
+        data.append('action', 'tbm_assign_player');
+        data.append('nonce', tbmBracket.nonce);
+        data.append('tournament_id', tournamentId);
+        data.append('match_id', matchId);
+        data.append('player_id', playerId);
+        if (schedDate) data.append('scheduled_date', schedDate);
+
+        fetch(tbmBracket.ajaxUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: data
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+            if (resp.success && resp.data.html) {
+                replaceBracketHTML(currentBracket, resp.data.html);
+                closePopover();
+            } else {
+                showPopoverError(resp.data && resp.data.message ? resp.data.message : 'An error occurred.');
+            }
+        })
+        .catch(function () {
+            showPopoverError('Network error. Please try again.');
+        });
     }
 
     function doUpdateDate() {

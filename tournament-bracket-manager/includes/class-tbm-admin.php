@@ -118,19 +118,21 @@ class TBM_Admin {
             $schedule_mode = TBM_Settings::get( 'default_schedule_mode' );
         }
 
+        $open_reg = get_post_meta( $post->ID, '_tbm_open_registration', true ) ?: '0';
+
         wp_nonce_field( 'tbm_save_tournament', 'tbm_tournament_nonce' );
 
         if ( 'draft' === $status ) {
-            $this->render_draft_setup( $post, $player_ids, $seeding_method, $score_enabled, $schedule_mode );
+            $this->render_draft_setup( $post, $player_ids, $seeding_method, $score_enabled, $schedule_mode, $open_reg );
         } else {
-            $this->render_active_setup( $post, $status, $player_ids, $seeding_method, $score_enabled, $matches, $total_rounds, $schedule_mode );
+            $this->render_active_setup( $post, $status, $player_ids, $seeding_method, $score_enabled, $matches, $total_rounds, $schedule_mode, $open_reg );
         }
     }
 
     /**
      * Draft state: show the full editor with player selector and seeding.
      */
-    private function render_draft_setup( $post, $player_ids, $seeding_method, $score_enabled, $schedule_mode ) {
+    private function render_draft_setup( $post, $player_ids, $seeding_method, $score_enabled, $schedule_mode, $open_reg ) {
         // Pre-load existing player data for chips.
         $players_data = array();
         if ( ! empty( $player_ids ) ) {
@@ -187,6 +189,15 @@ class TBM_Admin {
                     <?php esc_html_e( 'Scheduled', 'tournament-bracket-manager' ); ?>
                     <span class="description"><?php esc_html_e( '— Assign dates to individual matches (e.g. weekly events)', 'tournament-bracket-manager' ); ?></span>
                 </label>
+            </div>
+
+            <!-- Open Registration -->
+            <div class="tbm-field-group">
+                <label class="tbm-checkbox-label">
+                    <input type="checkbox" name="tbm_open_registration" value="1" <?php checked( $open_reg, '1' ); ?>>
+                    <?php esc_html_e( 'Allow late registration', 'tournament-bracket-manager' ); ?>
+                </label>
+                <p class="description" style="margin-top:4px;"><?php esc_html_e( 'Open slots show as "Open" instead of auto-advancing as byes. New players can be assigned from the bracket.', 'tournament-bracket-manager' ); ?></p>
             </div>
 
             <hr>
@@ -249,7 +260,7 @@ class TBM_Admin {
     /**
      * Active state: read-only summary, shortcode, action buttons.
      */
-    private function render_active_setup( $post, $status, $player_ids, $seeding_method, $score_enabled, $matches, $total_rounds, $schedule_mode ) {
+    private function render_active_setup( $post, $status, $player_ids, $seeding_method, $score_enabled, $matches, $total_rounds, $schedule_mode, $open_reg ) {
         $match_counts = TBM_Bracket::get_match_counts( $matches );
         $shortcode    = '[tournament_bracket id="' . $post->ID . '"]';
         $is_complete  = TBM_Bracket::is_tournament_complete( $matches );
@@ -274,6 +285,12 @@ class TBM_Admin {
                     <th><?php esc_html_e( 'Schedule', 'tournament-bracket-manager' ); ?></th>
                     <td><?php echo 'scheduled' === $schedule_mode ? esc_html__( 'Scheduled (multi-day)', 'tournament-bracket-manager' ) : esc_html__( 'Classic (single session)', 'tournament-bracket-manager' ); ?></td>
                 </tr>
+                <?php if ( '1' === $open_reg ) : ?>
+                <tr>
+                    <th><?php esc_html_e( 'Registration', 'tournament-bracket-manager' ); ?></th>
+                    <td><?php esc_html_e( 'Open — late entries allowed', 'tournament-bracket-manager' ); ?></td>
+                </tr>
+                <?php endif; ?>
                 <tr>
                     <th><?php esc_html_e( 'Matches', 'tournament-bracket-manager' ); ?></th>
                     <td>
@@ -464,6 +481,16 @@ class TBM_Admin {
 
             $score = isset( $_POST['tbm_score_enabled'] ) ? '1' : '0';
             update_post_meta( $post_id, '_tbm_score_enabled', $score );
+
+            if ( isset( $_POST['tbm_schedule_mode'] ) ) {
+                $smode = sanitize_text_field( wp_unslash( $_POST['tbm_schedule_mode'] ) );
+                if ( in_array( $smode, array( 'classic', 'scheduled' ), true ) ) {
+                    update_post_meta( $post_id, '_tbm_schedule_mode', $smode );
+                }
+            }
+
+            $open_reg = isset( $_POST['tbm_open_registration'] ) ? '1' : '0';
+            update_post_meta( $post_id, '_tbm_open_registration', $open_reg );
 
             if ( isset( $_POST['tbm_player_ids'] ) ) {
                 $raw = sanitize_text_field( wp_unslash( $_POST['tbm_player_ids'] ) );

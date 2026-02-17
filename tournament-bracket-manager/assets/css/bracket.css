@@ -572,6 +572,69 @@
     margin: 6px 0 0;
 }
 
+/* Open slot: player search in popover */
+.tbm-popover-search-wrap {
+    margin-top: 8px;
+}
+
+.tbm-popover-search-input {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+.tbm-popover-search-results {
+    max-height: 160px;
+    overflow-y: auto;
+    margin-top: 4px;
+}
+
+.tbm-popover-player {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 6px;
+    cursor: pointer;
+    border-radius: 3px;
+    font-size: 13px;
+}
+
+.tbm-popover-player:hover {
+    background: #f0f0f0;
+}
+
+.tbm-popover-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.tbm-popover-name {
+    flex: 1;
+}
+
+.tbm-popover-select-btn {
+    background: #0073aa;
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    font-size: 14px;
+    line-height: 22px;
+    text-align: center;
+    cursor: pointer;
+    padding: 0;
+}
+
+.tbm-popover-select-btn:hover {
+    background: #005a87;
+}
+
 /* ------------------------------------------------------------------
  * RESPONSIVE
  * ----------------------------------------------------------------*/

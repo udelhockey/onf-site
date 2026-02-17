@@ -57,6 +57,7 @@ class TBM_Frontend {
     public function render_bracket_wrapper( $tournament_id ) {
         $score_enabled = get_post_meta( $tournament_id, '_tbm_score_enabled', true ) === '1';
         $schedule_mode = get_post_meta( $tournament_id, '_tbm_schedule_mode', true ) ?: 'classic';
+        $open_reg      = get_post_meta( $tournament_id, '_tbm_open_registration', true ) === '1';
         $is_admin      = current_user_can( 'manage_tournament_brackets' );
         $nonce         = wp_create_nonce( 'tbm_bracket_nonce' );
 
@@ -67,6 +68,7 @@ class TBM_Frontend {
                . ' data-nonce="' . esc_attr( $nonce ) . '"'
                . ' data-score-enabled="' . ( $score_enabled ? '1' : '0' ) . '"'
                . ' data-schedule-mode="' . esc_attr( $schedule_mode ) . '"'
+               . ( $open_reg ? ' data-open-registration="1"' : '' )
                . '>';
         $html .= $inner_html;
         $html .= '</div>';
@@ -174,10 +176,12 @@ class TBM_Frontend {
 
         // Gear icon for admins on actionable matches.
         // In scheduled mode, also show gear on "pending" matches so admins can set dates.
+        // In open reg, show gear on "open" matches so admins can assign players.
         $gear_statuses = array( 'ready', 'completed' );
         if ( 'scheduled' === $schedule_mode ) {
             $gear_statuses[] = 'pending';
         }
+        $gear_statuses[] = 'open'; // Always show gear on open slots.
         if ( $is_admin && in_array( $status, $gear_statuses, true ) ) {
             $html .= '<button type="button" class="tbm-match-admin-gear" aria-label="'
                    . esc_attr__( 'Manage match', 'tournament-bracket-manager' )
@@ -200,9 +204,13 @@ class TBM_Frontend {
 
         // Empty slot.
         if ( ! $player_id ) {
-            $label = ( 'bye' === $match_status )
-                ? __( 'BYE', 'tournament-bracket-manager' )
-                : __( 'TBD', 'tournament-bracket-manager' );
+            if ( 'open' === $match_status ) {
+                $label = __( 'Open', 'tournament-bracket-manager' );
+            } elseif ( 'bye' === $match_status ) {
+                $label = __( 'BYE', 'tournament-bracket-manager' );
+            } else {
+                $label = __( 'TBD', 'tournament-bracket-manager' );
+            }
             return '<div class="' . esc_attr( $classes ) . ' tbm-slot-empty">'
                  . '<span class="tbm-player-name tbm-empty-label">' . esc_html( $label ) . '</span>'
                  . '</div>';

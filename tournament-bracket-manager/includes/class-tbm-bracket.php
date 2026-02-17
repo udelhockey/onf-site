@@ -24,7 +24,7 @@ class TBM_Bracket {
      *     @type int   $total_rounds Number of rounds.
      * }
      */
-    public static function generate_bracket( array $player_ids, $seeding_method = 'manual' ) {
+    public static function generate_bracket( array $player_ids, $seeding_method = 'manual', $open_reg = false ) {
 
         if ( 'random' === $seeding_method ) {
             shuffle( $player_ids );
@@ -101,32 +101,42 @@ class TBM_Bracket {
 
             // Determine initial status.
             if ( null === $player_a && null === $player_b ) {
-                // Double bye — shouldn't happen with valid input.
-                $matches[ $match_idx ]['status'] = 'bye';
+                if ( $open_reg ) {
+                    // Both slots open for late registration.
+                    $matches[ $match_idx ]['status'] = 'open';
+                } else {
+                    // Double bye — shouldn't happen with valid input.
+                    $matches[ $match_idx ]['status'] = 'bye';
+                }
             } elseif ( null === $player_a || null === $player_b ) {
-                // Single bye — auto-advance the real player.
-                $matches[ $match_idx ]['status'] = 'bye';
-                $real_player = $player_a ?? $player_b;
-                $matches[ $match_idx ]['winner_id'] = $real_player;
+                if ( $open_reg ) {
+                    // One slot filled, one open for late registration.
+                    $matches[ $match_idx ]['status'] = 'open';
+                } else {
+                    // Standard bye — auto-advance the real player.
+                    $matches[ $match_idx ]['status'] = 'bye';
+                    $real_player = $player_a ?? $player_b;
+                    $matches[ $match_idx ]['winner_id'] = $real_player;
+                }
             } else {
                 $matches[ $match_idx ]['status'] = 'ready';
             }
         }
 
-        // Auto-advance bye winners into the next round.
-        // We collect bye advances first, then apply them, to avoid
-        // modifying $matches while iterating over it.
-        $bye_advances = array();
-        foreach ( $matches as $match ) {
-            if ( 'bye' === $match['status'] && $match['winner_id'] && $match['next_match_id'] ) {
-                $bye_advances[] = array(
-                    'source_match_id' => $match['id'],
-                    'player_id'       => $match['winner_id'],
-                );
+        // Auto-advance bye winners into the next round (skip for open reg).
+        if ( ! $open_reg ) {
+            $bye_advances = array();
+            foreach ( $matches as $match ) {
+                if ( 'bye' === $match['status'] && $match['winner_id'] && $match['next_match_id'] ) {
+                    $bye_advances[] = array(
+                        'source_match_id' => $match['id'],
+                        'player_id'       => $match['winner_id'],
+                    );
+                }
             }
-        }
-        foreach ( $bye_advances as $adv ) {
-            $matches = self::place_in_next_match( $matches, $adv['source_match_id'], $adv['player_id'] );
+            foreach ( $bye_advances as $adv ) {
+                $matches = self::place_in_next_match( $matches, $adv['source_match_id'], $adv['player_id'] );
+            }
         }
 
         // Re-evaluate statuses for round 2+ matches that may now have both players.
@@ -355,7 +365,7 @@ class TBM_Bracket {
     /**
      * Find the array index of a match by its ID.
      */
-    private static function find_match_index( array $matches, $match_id ) {
+    public static function find_match_index( array $matches, $match_id ) {
         foreach ( $matches as $i => $m ) {
             if ( $m['id'] === $match_id ) {
                 return $i;

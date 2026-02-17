@@ -240,19 +240,21 @@
             var seedingMethod = $('input[name="tbm_seeding_method"]:checked').val() || 'manual';
             var scoreEnabled  = $('input[name="tbm_score_enabled"]').is(':checked') ? '1' : '0';
             var scheduleMode  = $('input[name="tbm_schedule_mode"]:checked').val() || 'classic';
+            var openReg       = $('input[name="tbm_open_registration"]').is(':checked') ? '1' : '0';
             var playerIds     = selectedPlayers.map(function (p) { return p.id; });
 
             $btn.prop('disabled', true);
             $spinner.addClass('is-active');
 
             $.post(tbmAdmin.ajaxUrl, {
-                action:         'tbm_start_tournament',
-                nonce:          tbmAdmin.nonce,
-                tournament_id:  tournamentId,
-                player_ids:     playerIds,
-                seeding_method: seedingMethod,
-                score_enabled:  scoreEnabled,
-                schedule_mode:  scheduleMode
+                action:            'tbm_start_tournament',
+                nonce:             tbmAdmin.nonce,
+                tournament_id:     tournamentId,
+                player_ids:        playerIds,
+                seeding_method:    seedingMethod,
+                score_enabled:     scoreEnabled,
+                schedule_mode:     scheduleMode,
+                open_registration: openReg
             }, function (resp) {
                 if (resp.success) {
                     // Reload the page to show the active state.
