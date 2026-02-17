@@ -113,19 +113,24 @@ class TBM_Admin {
             $score_enabled = TBM_Settings::get( 'default_score_enabled' );
         }
 
+        $schedule_mode = get_post_meta( $post->ID, '_tbm_schedule_mode', true );
+        if ( '' === $schedule_mode || false === $schedule_mode ) {
+            $schedule_mode = TBM_Settings::get( 'default_schedule_mode' );
+        }
+
         wp_nonce_field( 'tbm_save_tournament', 'tbm_tournament_nonce' );
 
         if ( 'draft' === $status ) {
-            $this->render_draft_setup( $post, $player_ids, $seeding_method, $score_enabled );
+            $this->render_draft_setup( $post, $player_ids, $seeding_method, $score_enabled, $schedule_mode );
         } else {
-            $this->render_active_setup( $post, $status, $player_ids, $seeding_method, $score_enabled, $matches, $total_rounds );
+            $this->render_active_setup( $post, $status, $player_ids, $seeding_method, $score_enabled, $matches, $total_rounds, $schedule_mode );
         }
     }
 
     /**
      * Draft state: show the full editor with player selector and seeding.
      */
-    private function render_draft_setup( $post, $player_ids, $seeding_method, $score_enabled ) {
+    private function render_draft_setup( $post, $player_ids, $seeding_method, $score_enabled, $schedule_mode ) {
         // Pre-load existing player data for chips.
         $players_data = array();
         if ( ! empty( $player_ids ) ) {
@@ -166,6 +171,21 @@ class TBM_Admin {
                 <label class="tbm-checkbox-label">
                     <input type="checkbox" name="tbm_score_enabled" value="1" <?php checked( $score_enabled, '1' ); ?>>
                     <?php esc_html_e( 'Enable score tracking for this tournament', 'tournament-bracket-manager' ); ?>
+                </label>
+            </div>
+
+            <!-- Schedule Mode -->
+            <div class="tbm-field-group">
+                <label class="tbm-label"><?php esc_html_e( 'Schedule Mode', 'tournament-bracket-manager' ); ?></label>
+                <label class="tbm-radio">
+                    <input type="radio" name="tbm_schedule_mode" value="classic" <?php checked( $schedule_mode, 'classic' ); ?>>
+                    <?php esc_html_e( 'Classic', 'tournament-bracket-manager' ); ?>
+                    <span class="description"><?php esc_html_e( '— All matches playable immediately', 'tournament-bracket-manager' ); ?></span>
+                </label>
+                <label class="tbm-radio">
+                    <input type="radio" name="tbm_schedule_mode" value="scheduled" <?php checked( $schedule_mode, 'scheduled' ); ?>>
+                    <?php esc_html_e( 'Scheduled', 'tournament-bracket-manager' ); ?>
+                    <span class="description"><?php esc_html_e( '— Assign dates to individual matches (e.g. weekly events)', 'tournament-bracket-manager' ); ?></span>
                 </label>
             </div>
 
@@ -229,7 +249,7 @@ class TBM_Admin {
     /**
      * Active state: read-only summary, shortcode, action buttons.
      */
-    private function render_active_setup( $post, $status, $player_ids, $seeding_method, $score_enabled, $matches, $total_rounds ) {
+    private function render_active_setup( $post, $status, $player_ids, $seeding_method, $score_enabled, $matches, $total_rounds, $schedule_mode ) {
         $match_counts = TBM_Bracket::get_match_counts( $matches );
         $shortcode    = '[tournament_bracket id="' . $post->ID . '"]';
         $is_complete  = TBM_Bracket::is_tournament_complete( $matches );
@@ -249,6 +269,10 @@ class TBM_Admin {
                 <tr>
                     <th><?php esc_html_e( 'Score Tracking', 'tournament-bracket-manager' ); ?></th>
                     <td><?php echo '1' === $score_enabled ? esc_html__( 'On', 'tournament-bracket-manager' ) : esc_html__( 'Off', 'tournament-bracket-manager' ); ?></td>
+                </tr>
+                <tr>
+                    <th><?php esc_html_e( 'Schedule', 'tournament-bracket-manager' ); ?></th>
+                    <td><?php echo 'scheduled' === $schedule_mode ? esc_html__( 'Scheduled (multi-day)', 'tournament-bracket-manager' ) : esc_html__( 'Classic (single session)', 'tournament-bracket-manager' ); ?></td>
                 </tr>
                 <tr>
                     <th><?php esc_html_e( 'Matches', 'tournament-bracket-manager' ); ?></th>

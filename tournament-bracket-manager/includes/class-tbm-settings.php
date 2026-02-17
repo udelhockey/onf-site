@@ -23,6 +23,7 @@ class TBM_Settings {
         // Tournament defaults.
         'default_score_enabled'  => '0',
         'default_seeding_method' => 'manual',
+        'default_schedule_mode'  => 'classic',
         'player_thumb_size'      => 28,
         // Advanced.
         'custom_css'             => '',
@@ -137,6 +138,9 @@ class TBM_Settings {
         $method = isset( $input['default_seeding_method'] ) ? $input['default_seeding_method'] : 'manual';
         $clean['default_seeding_method'] = in_array( $method, array( 'manual', 'random' ), true ) ? $method : 'manual';
 
+        $smode = isset( $input['default_schedule_mode'] ) ? $input['default_schedule_mode'] : 'classic';
+        $clean['default_schedule_mode'] = in_array( $smode, array( 'classic', 'scheduled' ), true ) ? $smode : 'classic';
+
         $thumb = isset( $input['player_thumb_size'] ) ? absint( $input['player_thumb_size'] ) : 28;
         $clean['player_thumb_size'] = max( 20, min( 60, $thumb ) );
 
@@ -233,6 +237,15 @@ class TBM_Settings {
                                         <select id="tbm_default_seeding" name="tbm_settings[default_seeding_method]">
                                             <option value="manual" <?php selected( $settings['default_seeding_method'], 'manual' ); ?>><?php esc_html_e( 'Manual', 'tournament-bracket-manager' ); ?></option>
                                             <option value="random" <?php selected( $settings['default_seeding_method'], 'random' ); ?>><?php esc_html_e( 'Random', 'tournament-bracket-manager' ); ?></option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row"><label for="tbm_default_schedule"><?php esc_html_e( 'Default Schedule Mode', 'tournament-bracket-manager' ); ?></label></th>
+                                    <td>
+                                        <select id="tbm_default_schedule" name="tbm_settings[default_schedule_mode]">
+                                            <option value="classic" <?php selected( $settings['default_schedule_mode'], 'classic' ); ?>><?php esc_html_e( 'Classic — single session', 'tournament-bracket-manager' ); ?></option>
+                                            <option value="scheduled" <?php selected( $settings['default_schedule_mode'], 'scheduled' ); ?>><?php esc_html_e( 'Scheduled — assign dates to matches', 'tournament-bracket-manager' ); ?></option>
                                         </select>
                                     </td>
                                 </tr>

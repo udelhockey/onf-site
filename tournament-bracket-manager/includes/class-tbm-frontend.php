@@ -56,6 +56,7 @@ class TBM_Frontend {
      */
     public function render_bracket_wrapper( $tournament_id ) {
         $score_enabled = get_post_meta( $tournament_id, '_tbm_score_enabled', true ) === '1';
+        $schedule_mode = get_post_meta( $tournament_id, '_tbm_schedule_mode', true ) ?: 'classic';
         $is_admin      = current_user_can( 'manage_tournament_brackets' );
         $nonce         = wp_create_nonce( 'tbm_bracket_nonce' );
 
@@ -65,6 +66,7 @@ class TBM_Frontend {
                . ' data-tournament-id="' . esc_attr( $tournament_id ) . '"'
                . ' data-nonce="' . esc_attr( $nonce ) . '"'
                . ' data-score-enabled="' . ( $score_enabled ? '1' : '0' ) . '"'
+               . ' data-schedule-mode="' . esc_attr( $schedule_mode ) . '"'
                . '>';
         $html .= $inner_html;
         $html .= '</div>';
@@ -81,10 +83,11 @@ class TBM_Frontend {
      * Render bracket innards (header + body). Used by shortcode AND AJAX returns.
      */
     public function render_bracket_html( $tournament_id ) {
-        $matches      = get_post_meta( $tournament_id, '_tbm_matches', true );
-        $total_rounds = (int) get_post_meta( $tournament_id, '_tbm_total_rounds', true );
+        $matches       = get_post_meta( $tournament_id, '_tbm_matches', true );
+        $total_rounds  = (int) get_post_meta( $tournament_id, '_tbm_total_rounds', true );
         $score_enabled = get_post_meta( $tournament_id, '_tbm_score_enabled', true ) === '1';
-        $is_admin     = current_user_can( 'manage_tournament_brackets' );
+        $schedule_mode = get_post_meta( $tournament_id, '_tbm_schedule_mode', true ) ?: 'classic';
+        $is_admin      = current_user_can( 'manage_tournament_brackets' );
 
         if ( empty( $matches ) || ! $total_rounds ) {
             return '<p class="tbm-notice">' . esc_html__( 'No bracket data available.', 'tournament-bracket-manager' ) . '</p>';
@@ -112,7 +115,7 @@ class TBM_Frontend {
             $html .= '<div class="tbm-round" data-round="' . $r . '">';
 
             foreach ( $round_matches as $match ) {
-                $html .= $this->render_match_html( $match, $player_map, $score_enabled, $is_admin );
+                $html .= $this->render_match_html( $match, $player_map, $score_enabled, $is_admin, $schedule_mode );
             }
 
             $html .= '</div>';
@@ -139,11 +142,13 @@ class TBM_Frontend {
     /**
      * Render a single match box.
      */
-    private function render_match_html( $match, $player_map, $score_enabled, $is_admin ) {
+    private function render_match_html( $match, $player_map, $score_enabled, $is_admin, $schedule_mode = 'classic' ) {
         $status   = $match['status'];
         $match_id = $match['id'];
+        $sched    = isset( $match['scheduled_date'] ) ? $match['scheduled_date'] : null;
 
-        $html = '<div class="tbm-match" data-match-id="' . esc_attr( $match_id ) . '" data-status="' . esc_attr( $status ) . '">';
+        $html = '<div class="tbm-match" data-match-id="' . esc_attr( $match_id ) . '" data-status="' . esc_attr( $status ) . '"'
+              . ( $sched ? ' data-scheduled-date="' . esc_attr( $sched ) . '"' : '' ) . '>';
 
         // Player 1.
         $html .= $this->render_player_slot(
@@ -157,10 +162,25 @@ class TBM_Frontend {
             $match['winner_id'], $player_map, $score_enabled, $match['status']
         );
 
+        // Scheduled date label (visible to everyone in scheduled mode).
+        if ( 'scheduled' === $schedule_mode && 'bye' !== $status ) {
+            if ( $sched ) {
+                $display_date = date_i18n( get_option( 'date_format' ), strtotime( $sched ) );
+                $html .= '<div class="tbm-match-date">' . esc_html( $display_date ) . '</div>';
+            } elseif ( $is_admin && in_array( $status, array( 'ready', 'pending' ), true ) ) {
+                $html .= '<div class="tbm-match-date tbm-match-date-unset">' . esc_html__( 'No date set', 'tournament-bracket-manager' ) . '</div>';
+            }
+        }
+
         // Gear icon for admins on actionable matches.
-        if ( $is_admin && in_array( $status, array( 'ready', 'completed' ), true ) ) {
+        // In scheduled mode, also show gear on "pending" matches so admins can set dates.
+        $gear_statuses = array( 'ready', 'completed' );
+        if ( 'scheduled' === $schedule_mode ) {
+            $gear_statuses[] = 'pending';
+        }
+        if ( $is_admin && in_array( $status, $gear_statuses, true ) ) {
             $html .= '<button type="button" class="tbm-match-admin-gear" aria-label="'
-                   . esc_attr__( 'Manage match result', 'tournament-bracket-manager' )
+                   . esc_attr__( 'Manage match', 'tournament-bracket-manager' )
                    . '"><span class="dashicons dashicons-admin-generic"></span></button>';
         }
 

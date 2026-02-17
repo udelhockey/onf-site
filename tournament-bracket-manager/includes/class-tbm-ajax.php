@@ -17,6 +17,7 @@ class TBM_Ajax {
         // Frontend endpoints (Phase 2 – stubbed).
         add_action( 'wp_ajax_tbm_advance_winner', array( $this, 'advance_winner' ) );
         add_action( 'wp_ajax_tbm_clear_result',   array( $this, 'clear_result' ) );
+        add_action( 'wp_ajax_tbm_update_match_date', array( $this, 'update_match_date' ) );
     }
 
     /* ==================================================================
@@ -90,6 +91,7 @@ class TBM_Ajax {
         $player_ids     = isset( $_POST['player_ids'] ) ? array_map( 'absint', (array) $_POST['player_ids'] ) : array();
         $seeding_method = isset( $_POST['seeding_method'] ) ? sanitize_text_field( wp_unslash( $_POST['seeding_method'] ) ) : 'manual';
         $score_enabled  = isset( $_POST['score_enabled'] ) && '1' === $_POST['score_enabled'];
+        $schedule_mode  = isset( $_POST['schedule_mode'] ) ? sanitize_text_field( wp_unslash( $_POST['schedule_mode'] ) ) : 'classic';
 
         // Validate tournament exists.
         $post = get_post( $tournament_id );
@@ -133,6 +135,11 @@ class TBM_Ajax {
             $seeding_method = 'manual';
         }
 
+        // Validate schedule mode.
+        if ( ! in_array( $schedule_mode, array( 'classic', 'scheduled' ), true ) ) {
+            $schedule_mode = 'classic';
+        }
+
         // Generate the bracket.
         $result       = TBM_Bracket::generate_bracket( $player_ids, $seeding_method );
         $matches      = $result['matches'];
@@ -144,6 +151,7 @@ class TBM_Ajax {
         update_post_meta( $tournament_id, '_tbm_player_ids', $seeded_ids );
         update_post_meta( $tournament_id, '_tbm_seeding_method', $seeding_method );
         update_post_meta( $tournament_id, '_tbm_score_enabled', $score_enabled ? '1' : '0' );
+        update_post_meta( $tournament_id, '_tbm_schedule_mode', $schedule_mode );
         update_post_meta( $tournament_id, '_tbm_matches', $matches );
         update_post_meta( $tournament_id, '_tbm_total_rounds', $total_rounds );
         update_post_meta( $tournament_id, '_tbm_match_version', 1 );
@@ -273,6 +281,12 @@ class TBM_Ajax {
             $scores['player_2_score'] = $p2_score;
         }
 
+        // Save scheduled date if provided.
+        $scheduled_date = isset( $_POST['scheduled_date'] ) ? sanitize_text_field( wp_unslash( $_POST['scheduled_date'] ) ) : '';
+        if ( $scheduled_date ) {
+            $matches = TBM_Bracket::set_match_field( $matches, $match_id, 'scheduled_date', $scheduled_date );
+        }
+
         $matches = TBM_Bracket::advance_winner( $matches, $match_id, $winner_id, $scores );
 
         update_post_meta( $tournament_id, '_tbm_matches', $matches );
@@ -347,6 +361,51 @@ class TBM_Ajax {
 
         wp_send_json_success( array(
             'message' => __( 'Result cleared.', 'tournament-bracket-manager' ),
+            'html'    => $html,
+        ) );
+    }
+
+    /* ==================================================================
+     * FRONTEND – UPDATE MATCH DATE
+     * ================================================================*/
+
+    /**
+     * AJAX: set or clear a match's scheduled date.
+     */
+    public function update_match_date() {
+        check_ajax_referer( 'tbm_bracket_nonce', 'nonce' );
+
+        if ( ! current_user_can( 'manage_tournament_brackets' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Permission denied.', 'tournament-bracket-manager' ) ), 403 );
+        }
+
+        $tournament_id  = isset( $_POST['tournament_id'] ) ? absint( $_POST['tournament_id'] ) : 0;
+        $match_id       = isset( $_POST['match_id'] ) ? sanitize_text_field( wp_unslash( $_POST['match_id'] ) ) : '';
+        $scheduled_date = isset( $_POST['scheduled_date'] ) ? sanitize_text_field( wp_unslash( $_POST['scheduled_date'] ) ) : '';
+
+        if ( ! $tournament_id || ! $match_id ) {
+            wp_send_json_error( array( 'message' => __( 'Missing required fields.', 'tournament-bracket-manager' ) ) );
+        }
+
+        $matches = get_post_meta( $tournament_id, '_tbm_matches', true );
+        if ( empty( $matches ) || ! is_array( $matches ) ) {
+            wp_send_json_error( array( 'message' => __( 'No bracket data found.', 'tournament-bracket-manager' ) ) );
+        }
+
+        // Validate date format (YYYY-MM-DD) or allow empty to clear.
+        if ( $scheduled_date && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $scheduled_date ) ) {
+            wp_send_json_error( array( 'message' => __( 'Invalid date format.', 'tournament-bracket-manager' ) ) );
+        }
+
+        $matches = TBM_Bracket::set_match_field( $matches, $match_id, 'scheduled_date', $scheduled_date ?: null );
+
+        update_post_meta( $tournament_id, '_tbm_matches', $matches );
+
+        $frontend = TBM_Plugin::get_instance()->frontend;
+        $html     = $frontend->render_bracket_html( $tournament_id );
+
+        wp_send_json_success( array(
+            'message' => __( 'Date updated.', 'tournament-bracket-manager' ),
             'html'    => $html,
         ) );
     }

@@ -59,11 +59,13 @@
         var popover = getPopover();
         if (!popover) return;
 
-        var status      = matchEl.getAttribute('data-status');
-        var matchId     = matchEl.getAttribute('data-match-id');
-        var players     = matchEl.querySelectorAll('.tbm-match-player[data-player-id]');
-        var bracket     = matchEl.closest('.tbm-bracket');
+        var status       = matchEl.getAttribute('data-status');
+        var matchId      = matchEl.getAttribute('data-match-id');
+        var players      = matchEl.querySelectorAll('.tbm-match-player[data-player-id]');
+        var bracket      = matchEl.closest('.tbm-bracket');
         var scoreEnabled = bracket && bracket.getAttribute('data-score-enabled') === '1';
+        var scheduleMode = bracket && bracket.getAttribute('data-schedule-mode') === 'scheduled';
+        var currentDate  = matchEl.getAttribute('data-scheduled-date') || '';
 
         var body = popover.querySelector('.tbm-popover-body');
         body.innerHTML = '';
@@ -74,11 +76,13 @@
         body.style.display = 'block';
 
         if (status === 'ready' && players.length === 2) {
-            buildReadyPopover(popover, body, players, scoreEnabled);
+            buildReadyPopover(popover, body, players, scoreEnabled, scheduleMode, currentDate);
         } else if (status === 'completed') {
-            buildCompletedPopover(popover, body, players);
+            buildCompletedPopover(popover, body, players, scheduleMode, currentDate);
+        } else if (status === 'pending' && scheduleMode) {
+            buildPendingSchedulePopover(popover, body, currentDate);
         } else {
-            return; // Nothing to show.
+            return;
         }
 
         // Position and show.
@@ -90,9 +94,14 @@
      * POPOVER CONTENT BUILDERS
      * ----------------------------------------------------------------*/
 
-    function buildReadyPopover(popover, body, players, scoreEnabled) {
+    function buildReadyPopover(popover, body, players, scoreEnabled, scheduleMode, currentDate) {
         var title = popover.querySelector('.tbm-popover-title');
         if (title) title.textContent = 'Select Winner';
+
+        // Date field for scheduled mode.
+        if (scheduleMode) {
+            appendDateField(body, currentDate);
+        }
 
         for (var i = 0; i < players.length; i++) {
             var p    = players[i];
@@ -132,9 +141,13 @@
         });
     }
 
-    function buildCompletedPopover(popover, body, players) {
+    function buildCompletedPopover(popover, body, players, scheduleMode, currentDate) {
         var title = popover.querySelector('.tbm-popover-title');
         if (title) title.textContent = 'Match Result';
+
+        if (scheduleMode) {
+            appendDateField(body, currentDate);
+        }
 
         for (var i = 0; i < players.length; i++) {
             var p    = players[i];
@@ -243,6 +256,76 @@
     }
 
     /* ------------------------------------------------------------------
+     * SCHEDULED MODE: DATE FIELD & PENDING POPOVER
+     * ----------------------------------------------------------------*/
+
+    function appendDateField(container, currentDate) {
+        var wrap = document.createElement('div');
+        wrap.className = 'tbm-popover-date-wrap';
+        wrap.innerHTML =
+            '<label class="tbm-popover-date-label">Scheduled Date</label>' +
+            '<div class="tbm-popover-date-row">' +
+            '<input type="date" class="tbm-popover-date-input" value="' + escAttr(currentDate || '') + '">' +
+            '<button type="button" class="tbm-popover-date-save" title="Save date">&#10003;</button>' +
+            '</div>';
+        container.appendChild(wrap);
+
+        // Save date button.
+        wrap.querySelector('.tbm-popover-date-save').addEventListener('click', function () {
+            doUpdateDate();
+        });
+    }
+
+    function buildPendingSchedulePopover(popover, body, currentDate) {
+        var title = popover.querySelector('.tbm-popover-title');
+        if (title) title.textContent = 'Schedule Match';
+
+        appendDateField(body, currentDate);
+
+        var hint = document.createElement('p');
+        hint.className = 'tbm-popover-hint';
+        hint.textContent = 'Players TBD — set a date for this upcoming match.';
+        body.appendChild(hint);
+    }
+
+    function doUpdateDate() {
+        if (!currentMatch || !currentBracket) return;
+
+        var popover      = getPopover();
+        var dateInput    = popover ? popover.querySelector('.tbm-popover-date-input') : null;
+        var newDate      = dateInput ? dateInput.value : '';
+        var tournamentId = currentBracket.getAttribute('data-tournament-id');
+        var matchId      = currentMatch.getAttribute('data-match-id');
+
+        showPopoverLoading();
+
+        var data = new FormData();
+        data.append('action', 'tbm_update_match_date');
+        data.append('nonce', tbmBracket.nonce);
+        data.append('tournament_id', tournamentId);
+        data.append('match_id', matchId);
+        data.append('scheduled_date', newDate);
+
+        fetch(tbmBracket.ajaxUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: data
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+            if (resp.success && resp.data.html) {
+                replaceBracketHTML(currentBracket, resp.data.html);
+                closePopover();
+            } else {
+                showPopoverError(resp.data && resp.data.message ? resp.data.message : 'An error occurred.');
+            }
+        })
+        .catch(function () {
+            showPopoverError('Network error. Please try again.');
+        });
+    }
+
+    /* ------------------------------------------------------------------
      * AJAX: ADVANCE WINNER
      * ----------------------------------------------------------------*/
 
@@ -275,6 +358,14 @@
         data.append('winner_id', winnerId);
         if (p1Score !== '') data.append('player_1_score', p1Score);
         if (p2Score !== '') data.append('player_2_score', p2Score);
+
+        // Include scheduled date if present in the popover.
+        if (popover) {
+            var dateInput = popover.querySelector('.tbm-popover-date-input');
+            if (dateInput && dateInput.value) {
+                data.append('scheduled_date', dateInput.value);
+            }
+        }
 
         fetch(tbmBracket.ajaxUrl, {
             method: 'POST',

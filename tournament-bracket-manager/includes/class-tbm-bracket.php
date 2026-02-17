@@ -82,6 +82,7 @@ class TBM_Bracket {
                     'winner_id'      => null,
                     'next_match_id'  => $next_match_id,
                     'status'         => 'pending',
+                    'scheduled_date' => null,
                 );
             }
         }
@@ -136,6 +137,27 @@ class TBM_Bracket {
             'total_rounds' => $total_rounds,
             'player_ids'   => $player_ids, // Returned so caller can save the actual seed order (shuffled if random).
         );
+    }
+
+    /* ------------------------------------------------------------------
+     * MATCH FIELD SETTER
+     * ----------------------------------------------------------------*/
+
+    /**
+     * Set an arbitrary field on a match by ID.
+     *
+     * @param array  $matches   Current matches array.
+     * @param string $match_id  Target match ID.
+     * @param string $field     Field name.
+     * @param mixed  $value     Value to set.
+     * @return array Updated matches.
+     */
+    public static function set_match_field( array $matches, $match_id, $field, $value ) {
+        $idx = self::find_match_index( $matches, $match_id );
+        if ( false !== $idx ) {
+            $matches[ $idx ][ $field ] = $value;
+        }
+        return $matches;
     }
 
     /* ------------------------------------------------------------------

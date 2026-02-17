@@ -63,6 +63,7 @@
             // Reset non-color fields.
             $('input[name="tbm_settings[default_score_enabled]"]').prop('checked', false);
             $('select[name="tbm_settings[default_seeding_method]"]').val('manual');
+            $('select[name="tbm_settings[default_schedule_mode]"]').val('classic');
             $('input[name="tbm_settings[player_thumb_size]"]').val(28).trigger('input');
             $('textarea[name="tbm_settings[custom_css]"]').val('');
         });
