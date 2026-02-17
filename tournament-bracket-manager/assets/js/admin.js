@@ -23,6 +23,7 @@
         initPlayerSearch();
         initSortable();
         initSeedingMethodToggle();
+        initOpenRegToggle();
         initStartButton();
         initActionButtons();
         initCopyButtons();
@@ -218,6 +219,19 @@
         });
     }
 
+    function initOpenRegToggle() {
+        var $checkbox = $('input[name="tbm_open_registration"]');
+        var $sizeGroup = $('#tbm-bracket-size-group');
+
+        $checkbox.on('change', function () {
+            if (this.checked) {
+                $sizeGroup.slideDown(200);
+            } else {
+                $sizeGroup.slideUp(200);
+            }
+        });
+    }
+
     /* ------------------------------------------------------------------
      * START TOURNAMENT
      * ----------------------------------------------------------------*/
@@ -241,6 +255,7 @@
             var scoreEnabled  = $('input[name="tbm_score_enabled"]').is(':checked') ? '1' : '0';
             var scheduleMode  = $('input[name="tbm_schedule_mode"]:checked').val() || 'classic';
             var openReg       = $('input[name="tbm_open_registration"]').is(':checked') ? '1' : '0';
+            var bracketSize   = openReg === '1' ? ($('#tbm_bracket_size').val() || '0') : '0';
             var playerIds     = selectedPlayers.map(function (p) { return p.id; });
 
             $btn.prop('disabled', true);
@@ -254,7 +269,8 @@
                 seeding_method:    seedingMethod,
                 score_enabled:     scoreEnabled,
                 schedule_mode:     scheduleMode,
-                open_registration: openReg
+                open_registration: openReg,
+                bracket_size:      bracketSize
             }, function (resp) {
                 if (resp.success) {
                     // Reload the page to show the active state.

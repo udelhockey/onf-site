@@ -24,14 +24,14 @@ class TBM_Bracket {
      *     @type int   $total_rounds Number of rounds.
      * }
      */
-    public static function generate_bracket( array $player_ids, $seeding_method = 'manual', $open_reg = false ) {
+    public static function generate_bracket( array $player_ids, $seeding_method = 'manual', $open_reg = false, $forced_size = 0 ) {
 
         if ( 'random' === $seeding_method ) {
             shuffle( $player_ids );
         }
 
         $num_players  = count( $player_ids );
-        $bracket_size = self::next_power_of_two( $num_players );
+        $bracket_size = $forced_size > 0 ? $forced_size : self::next_power_of_two( $num_players );
         $total_rounds = (int) log( $bracket_size, 2 );
         $num_byes     = $bracket_size - $num_players;
 

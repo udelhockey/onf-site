@@ -136,6 +136,7 @@ class TBM_Ajax {
         $score_enabled  = isset( $_POST['score_enabled'] ) && '1' === $_POST['score_enabled'];
         $schedule_mode  = isset( $_POST['schedule_mode'] ) ? sanitize_text_field( wp_unslash( $_POST['schedule_mode'] ) ) : 'classic';
         $open_reg       = isset( $_POST['open_registration'] ) && '1' === $_POST['open_registration'];
+        $bracket_size   = isset( $_POST['bracket_size'] ) ? absint( $_POST['bracket_size'] ) : 0;
 
         // Validate tournament exists.
         $post = get_post( $tournament_id );
@@ -191,8 +192,25 @@ class TBM_Ajax {
             $schedule_mode = 'classic';
         }
 
+        // Validate bracket size (must be a power of 2, or 0 for auto).
+        $valid_sizes = array( 0, 8, 16, 32, 64 );
+        if ( ! in_array( $bracket_size, $valid_sizes, true ) ) {
+            $bracket_size = 0;
+        }
+
+        // If bracket size is set, ensure we have enough room.
+        if ( $bracket_size > 0 && count( $player_ids ) > $bracket_size ) {
+            wp_send_json_error( array(
+                'message' => sprintf(
+                    __( 'Too many players (%1$d) for a %2$d-player bracket.', 'tournament-bracket-manager' ),
+                    count( $player_ids ),
+                    $bracket_size
+                ),
+            ) );
+        }
+
         // Generate the bracket.
-        $result       = TBM_Bracket::generate_bracket( $player_ids, $seeding_method, $open_reg );
+        $result       = TBM_Bracket::generate_bracket( $player_ids, $seeding_method, $open_reg, $bracket_size );
         $matches      = $result['matches'];
         $total_rounds = $result['total_rounds'];
         $seeded_ids   = $result['player_ids']; // May be shuffled if random seeding.
@@ -204,6 +222,7 @@ class TBM_Ajax {
         update_post_meta( $tournament_id, '_tbm_score_enabled', $score_enabled ? '1' : '0' );
         update_post_meta( $tournament_id, '_tbm_schedule_mode', $schedule_mode );
         update_post_meta( $tournament_id, '_tbm_open_registration', $open_reg ? '1' : '0' );
+        update_post_meta( $tournament_id, '_tbm_bracket_size', $bracket_size );
         update_post_meta( $tournament_id, '_tbm_matches', $matches );
         update_post_meta( $tournament_id, '_tbm_total_rounds', $total_rounds );
         update_post_meta( $tournament_id, '_tbm_match_version', 1 );

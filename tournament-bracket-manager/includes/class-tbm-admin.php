@@ -200,6 +200,21 @@ class TBM_Admin {
                 <p class="description" style="margin-top:4px;"><?php esc_html_e( 'Open slots show as "Open" instead of auto-advancing as byes. New players can be assigned from the bracket.', 'tournament-bracket-manager' ); ?></p>
             </div>
 
+            <!-- Bracket Size (only visible with open registration) -->
+            <div class="tbm-field-group tbm-bracket-size-group" id="tbm-bracket-size-group" style="<?php echo '1' !== $open_reg ? 'display:none;' : ''; ?>">
+                <label class="tbm-label" for="tbm_bracket_size"><?php esc_html_e( 'Bracket Size', 'tournament-bracket-manager' ); ?></label>
+                <select name="tbm_bracket_size" id="tbm_bracket_size">
+                    <?php
+                    $bracket_size = get_post_meta( $post->ID, '_tbm_bracket_size', true ) ?: 0;
+                    foreach ( array( 0, 8, 16, 32, 64 ) as $size ) :
+                        $label = $size ? sprintf( __( '%d players', 'tournament-bracket-manager' ), $size ) : __( 'Auto (based on player count)', 'tournament-bracket-manager' );
+                    ?>
+                        <option value="<?php echo esc_attr( $size ); ?>" <?php selected( $bracket_size, $size ); ?>><?php echo esc_html( $label ); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <p class="description"><?php esc_html_e( 'Set the total bracket size. Unfilled slots will be open for late registration.', 'tournament-bracket-manager' ); ?></p>
+            </div>
+
             <hr>
 
             <!-- Player Selector -->
@@ -491,6 +506,12 @@ class TBM_Admin {
 
             $open_reg = isset( $_POST['tbm_open_registration'] ) ? '1' : '0';
             update_post_meta( $post_id, '_tbm_open_registration', $open_reg );
+
+            if ( isset( $_POST['tbm_bracket_size'] ) ) {
+                $bsize = absint( $_POST['tbm_bracket_size'] );
+                $valid = array( 0, 8, 16, 32, 64 );
+                update_post_meta( $post_id, '_tbm_bracket_size', in_array( $bsize, $valid, true ) ? $bsize : 0 );
+            }
 
             if ( isset( $_POST['tbm_player_ids'] ) ) {
                 $raw = sanitize_text_field( wp_unslash( $_POST['tbm_player_ids'] ) );
