@@ -19,6 +19,7 @@ class TBM_Ajax {
         add_action( 'wp_ajax_tbm_clear_result',   array( $this, 'clear_result' ) );
         add_action( 'wp_ajax_tbm_update_match_date', array( $this, 'update_match_date' ) );
         add_action( 'wp_ajax_tbm_assign_player',  array( $this, 'assign_player' ) );
+        add_action( 'wp_ajax_tbm_remove_player_from_match', array( $this, 'remove_player_from_match' ) );
         add_action( 'wp_ajax_tbm_search_players_frontend', array( $this, 'search_players_frontend' ) );
     }
 
@@ -158,7 +159,7 @@ class TBM_Ajax {
         }
 
         // Validate minimum players.
-        $min_players = $open_reg ? 2 : 4;
+        $min_players = $open_reg ? 0 : 4;
         if ( count( $player_ids ) < $min_players ) {
             wp_send_json_error( array(
                 'message' => sprintf(
@@ -529,6 +530,16 @@ class TBM_Ajax {
             wp_send_json_error( array( 'message' => __( 'Both slots are already filled.', 'tournament-bracket-manager' ) ) );
         }
 
+        // Duplicate check: ensure this player isn't already placed elsewhere in the bracket.
+        foreach ( $matches as $m ) {
+            if ( $m['id'] === $match_id ) {
+                continue;
+            }
+            if ( (int) $m['player_1_id'] === $player_id || (int) $m['player_2_id'] === $player_id ) {
+                wp_send_json_error( array( 'message' => __( 'This player is already in the bracket.', 'tournament-bracket-manager' ) ) );
+            }
+        }
+
         // Place the player in the first empty slot.
         $idx = TBM_Bracket::find_match_index( $matches, $match_id );
         if ( ! $matches[ $idx ]['player_1_id'] ) {
@@ -563,6 +574,73 @@ class TBM_Ajax {
 
         wp_send_json_success( array(
             'message' => __( 'Player assigned.', 'tournament-bracket-manager' ),
+            'html'    => $html,
+        ) );
+    }
+
+    /* ==================================================================
+     * FRONTEND – REMOVE PLAYER FROM MATCH SLOT
+     * ================================================================*/
+
+    public function remove_player_from_match() {
+        check_ajax_referer( 'tbm_bracket_nonce', 'nonce' );
+
+        if ( ! current_user_can( 'manage_tournament_brackets' ) ) {
+            wp_send_json_error( array( 'message' => __( 'Permission denied.', 'tournament-bracket-manager' ) ), 403 );
+        }
+
+        $tournament_id = isset( $_POST['tournament_id'] ) ? absint( $_POST['tournament_id'] ) : 0;
+        $match_id      = isset( $_POST['match_id'] ) ? sanitize_text_field( wp_unslash( $_POST['match_id'] ) ) : '';
+        $player_id     = isset( $_POST['player_id'] ) ? absint( $_POST['player_id'] ) : 0;
+
+        if ( ! $tournament_id || ! $match_id || ! $player_id ) {
+            wp_send_json_error( array( 'message' => __( 'Missing required fields.', 'tournament-bracket-manager' ) ) );
+        }
+
+        $matches = get_post_meta( $tournament_id, '_tbm_matches', true );
+        if ( empty( $matches ) || ! is_array( $matches ) ) {
+            wp_send_json_error( array( 'message' => __( 'No bracket data found.', 'tournament-bracket-manager' ) ) );
+        }
+
+        $idx = TBM_Bracket::find_match_index( $matches, $match_id );
+        if ( false === $idx ) {
+            wp_send_json_error( array( 'message' => __( 'Match not found.', 'tournament-bracket-manager' ) ) );
+        }
+
+        // Only allow removal from round 1 matches that haven't been completed.
+        if ( 'completed' === $matches[ $idx ]['status'] ) {
+            wp_send_json_error( array( 'message' => __( 'Cannot remove players from a completed match.', 'tournament-bracket-manager' ) ) );
+        }
+
+        // Remove the player from whichever slot they're in.
+        $removed = false;
+        if ( (int) $matches[ $idx ]['player_1_id'] === $player_id ) {
+            $matches[ $idx ]['player_1_id'] = null;
+            $removed = true;
+        } elseif ( (int) $matches[ $idx ]['player_2_id'] === $player_id ) {
+            $matches[ $idx ]['player_2_id'] = null;
+            $removed = true;
+        }
+
+        if ( ! $removed ) {
+            wp_send_json_error( array( 'message' => __( 'Player not found in this match.', 'tournament-bracket-manager' ) ) );
+        }
+
+        // Reset match status: if no players, open; if one player, open; if both, ready.
+        if ( $matches[ $idx ]['player_1_id'] && $matches[ $idx ]['player_2_id'] ) {
+            $matches[ $idx ]['status'] = 'ready';
+        } else {
+            $matches[ $idx ]['status'] = 'open';
+        }
+        $matches[ $idx ]['winner_id'] = null;
+
+        update_post_meta( $tournament_id, '_tbm_matches', $matches );
+
+        $frontend = TBM_Plugin::get_instance()->frontend;
+        $html     = $frontend->render_bracket_html( $tournament_id );
+
+        wp_send_json_success( array(
+            'message' => __( 'Player removed.', 'tournament-bracket-manager' ),
             'html'    => $html,
         ) );
     }

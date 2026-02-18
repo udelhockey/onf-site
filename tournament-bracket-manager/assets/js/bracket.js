@@ -79,8 +79,12 @@
 
         // Detect open slot: if tournament has open registration and match has empty slots.
         var hasEmptySlot = openReg && matchEl.querySelector('.tbm-slot-empty') !== null;
+        // In open-reg, round 1 matches always get the manage-slot popover (add/remove players).
+        var matchId   = matchEl.getAttribute('data-match-id') || '';
+        var isRound1  = matchId.indexOf('r1_') === 0;
+        var useManage = openReg && isRound1 && status !== 'completed';
 
-        if (status === 'open' || (hasEmptySlot && status !== 'completed')) {
+        if (useManage || status === 'open' || (hasEmptySlot && status !== 'completed')) {
             buildOpenSlotPopover(popover, body, matchEl, scheduleMode, currentDate);
         } else if (status === 'ready' && players.length === 2) {
             buildReadyPopover(popover, body, players, scoreEnabled, scheduleMode, currentDate);
@@ -88,8 +92,6 @@
             buildCompletedPopover(popover, body, players, scheduleMode, currentDate);
         } else if (status === 'pending' && scheduleMode) {
             buildPendingSchedulePopover(popover, body, currentDate);
-        } else if (status === 'open') {
-            buildOpenSlotPopover(popover, body, matchEl, scheduleMode, currentDate);
         } else {
             return;
         }
@@ -299,43 +301,82 @@
 
     function buildOpenSlotPopover(popover, body, matchEl, scheduleMode, currentDate) {
         var title = popover.querySelector('.tbm-popover-title');
-        if (title) title.textContent = 'Assign Player';
+        if (title) title.textContent = 'Manage Slot';
 
         if (scheduleMode) {
             appendDateField(body, currentDate);
         }
 
-        // Show existing player if one slot is filled.
+        // Show existing players with remove buttons.
         var existingPlayers = matchEl.querySelectorAll('.tbm-match-player[data-player-id]');
         if (existingPlayers.length > 0) {
-            var info = document.createElement('p');
-            info.className = 'tbm-popover-hint';
-            var existingName = (existingPlayers[0].querySelector('.tbm-player-name') || {}).textContent || 'A player';
-            info.textContent = existingName + ' is already in this match.';
-            body.appendChild(info);
+            var section = document.createElement('div');
+            section.className = 'tbm-popover-current-players';
+            var label = document.createElement('div');
+            label.className = 'tbm-popover-date-label';
+            label.textContent = 'Current Players';
+            section.appendChild(label);
+
+            for (var i = 0; i < existingPlayers.length; i++) {
+                var pid  = existingPlayers[i].getAttribute('data-player-id');
+                var name = (existingPlayers[i].querySelector('.tbm-player-name') || {}).textContent || 'Player';
+                var row  = document.createElement('div');
+                row.className = 'tbm-popover-player';
+                row.innerHTML =
+                    '<span class="tbm-popover-name">' + escHtml(name) + '</span>' +
+                    '<button type="button" class="tbm-popover-remove-btn" data-player-id="' + escAttr(pid) + '" title="Remove">✕</button>';
+                row.querySelector('.tbm-popover-remove-btn').addEventListener('click', (function(playerId) {
+                    return function(e) {
+                        e.stopPropagation();
+                        doRemovePlayer(playerId);
+                    };
+                })(pid));
+                section.appendChild(row);
+            }
+            body.appendChild(section);
         }
 
-        // Player search input.
-        var searchWrap = document.createElement('div');
-        searchWrap.className = 'tbm-popover-search-wrap';
-        searchWrap.innerHTML =
-            '<input type="text" class="tbm-popover-search-input" placeholder="Search players…">' +
-            '<div class="tbm-popover-search-results"></div>';
-        body.appendChild(searchWrap);
+        // Show search if there are empty slots.
+        var hasEmpty = matchEl.querySelector('.tbm-slot-empty') !== null;
+        if (hasEmpty) {
+            var searchWrap = document.createElement('div');
+            searchWrap.className = 'tbm-popover-search-wrap';
+            var searchLabel = document.createElement('div');
+            searchLabel.className = 'tbm-popover-date-label';
+            searchLabel.textContent = 'Add Player';
+            searchWrap.appendChild(searchLabel);
+            searchWrap.innerHTML +=
+                '<input type="text" class="tbm-popover-search-input" placeholder="Search players…">' +
+                '<div class="tbm-popover-search-results"></div>';
+            body.appendChild(searchWrap);
 
-        var searchInput  = searchWrap.querySelector('.tbm-popover-search-input');
-        var resultsDiv   = searchWrap.querySelector('.tbm-popover-search-results');
-        var debounceTimer = null;
+            var searchInput  = searchWrap.querySelector('.tbm-popover-search-input');
+            var resultsDiv   = searchWrap.querySelector('.tbm-popover-search-results');
+            var debounceTimer = null;
 
-        searchInput.addEventListener('input', function () {
-            clearTimeout(debounceTimer);
-            var q = searchInput.value.trim();
-            if (q.length < 2) { resultsDiv.innerHTML = ''; return; }
-            debounceTimer = setTimeout(function () { searchPlayers(q, resultsDiv); }, 300);
-        });
+            searchInput.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                var q = searchInput.value.trim();
+                if (q.length < 2) { resultsDiv.innerHTML = ''; return; }
+                debounceTimer = setTimeout(function () { searchPlayers(q, resultsDiv); }, 300);
+            });
 
-        // Focus the search input.
-        setTimeout(function () { searchInput.focus(); }, 50);
+            setTimeout(function () { searchInput.focus(); }, 50);
+        }
+    }
+
+    /**
+     * Get all player IDs already placed in the bracket.
+     */
+    function getPlacedPlayerIds(bracket) {
+        var placed = {};
+        if (!bracket) return placed;
+        var slots = bracket.querySelectorAll('.tbm-match-player[data-player-id]');
+        for (var i = 0; i < slots.length; i++) {
+            var pid = slots[i].getAttribute('data-player-id');
+            if (pid) placed[pid] = true;
+        }
+        return placed;
     }
 
     function searchPlayers(query, resultsDiv) {
@@ -343,6 +384,9 @@
         data.append('action', 'tbm_search_players_frontend');
         data.append('nonce', tbmBracket.nonce);
         data.append('search', query);
+
+        // Get already-placed player IDs for duplicate detection.
+        var placedIds = getPlacedPlayerIds(currentBracket);
 
         fetch(tbmBracket.ajaxUrl, {
             method: 'POST',
@@ -357,20 +401,59 @@
                 return;
             }
             resp.data.players.forEach(function (p) {
+                var isPlaced = placedIds[String(p.id)];
                 var row = document.createElement('div');
-                row.className = 'tbm-popover-player';
+                row.className = 'tbm-popover-player' + (isPlaced ? ' tbm-popover-player-placed' : '');
                 row.innerHTML =
                     '<img src="' + escAttr(p.thumbnail) + '" class="tbm-popover-thumb" alt="">' +
                     '<span class="tbm-popover-name">' + escHtml(p.name) + '</span>' +
-                    '<button type="button" class="tbm-popover-select-btn" title="Assign">+</button>';
-                row.addEventListener('click', function () {
-                    doAssignPlayer(p.id);
-                });
+                    (isPlaced
+                        ? '<span class="tbm-popover-placed-badge">In bracket</span>'
+                        : '<button type="button" class="tbm-popover-select-btn" title="Assign">+</button>');
+                if (!isPlaced) {
+                    row.addEventListener('click', function () {
+                        doAssignPlayer(p.id);
+                    });
+                }
                 resultsDiv.appendChild(row);
             });
         })
         .catch(function () {
             resultsDiv.innerHTML = '<div class="tbm-popover-hint">Search failed.</div>';
+        });
+    }
+
+    function doRemovePlayer(playerId) {
+        if (!currentMatch || !currentBracket) return;
+
+        var tournamentId = currentBracket.getAttribute('data-tournament-id');
+        var matchId      = currentMatch.getAttribute('data-match-id');
+
+        showPopoverLoading();
+
+        var data = new FormData();
+        data.append('action', 'tbm_remove_player_from_match');
+        data.append('nonce', tbmBracket.nonce);
+        data.append('tournament_id', tournamentId);
+        data.append('match_id', matchId);
+        data.append('player_id', playerId);
+
+        fetch(tbmBracket.ajaxUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: data
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+            if (resp.success && resp.data.html) {
+                replaceBracketHTML(currentBracket, resp.data.html);
+                closePopover();
+            } else {
+                showPopoverError(resp.data && resp.data.message ? resp.data.message : 'An error occurred.');
+            }
+        })
+        .catch(function () {
+            showPopoverError('Network error. Please try again.');
         });
     }
 

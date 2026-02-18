@@ -183,8 +183,12 @@ class TBM_Frontend {
         if ( 'scheduled' === $schedule_mode ) {
             $gear_statuses[] = 'pending';
         }
-        // In open-reg, show gear on any match with empty slots (for player assignment).
         $show_gear = in_array( $status, $gear_statuses, true );
+        // In open-reg, show gear on all round 1 matches (add/remove/swap players).
+        if ( ! $show_gear && $open_reg && (int) $match['round'] === 1 ) {
+            $show_gear = true;
+        }
+        // Also show on any match with empty slots in open-reg.
         if ( ! $show_gear && $open_reg && $has_empty && 'completed' !== $status ) {
             $show_gear = true;
         }
