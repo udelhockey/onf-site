@@ -135,7 +135,7 @@ class TBM_Ajax {
         $seeding_method = isset( $_POST['seeding_method'] ) ? sanitize_text_field( wp_unslash( $_POST['seeding_method'] ) ) : 'manual';
         $score_enabled  = isset( $_POST['score_enabled'] ) && '1' === $_POST['score_enabled'];
         $schedule_mode  = isset( $_POST['schedule_mode'] ) ? sanitize_text_field( wp_unslash( $_POST['schedule_mode'] ) ) : 'classic';
-        $open_reg       = isset( $_POST['open_registration'] ) && '1' === $_POST['open_registration'];
+        $open_reg       = isset( $_POST['open_registration'] ) && $_POST['open_registration'] === '1';
         $bracket_size   = isset( $_POST['bracket_size'] ) ? absint( $_POST['bracket_size'] ) : 0;
 
         // Validate tournament exists.
@@ -521,8 +521,12 @@ class TBM_Ajax {
             wp_send_json_error( array( 'message' => __( 'Match not found.', 'tournament-bracket-manager' ) ) );
         }
 
-        if ( 'open' !== $match['status'] ) {
-            wp_send_json_error( array( 'message' => __( 'This match is not open for player assignment.', 'tournament-bracket-manager' ) ) );
+        if ( 'completed' === $match['status'] ) {
+            wp_send_json_error( array( 'message' => __( 'Cannot assign players to a completed match.', 'tournament-bracket-manager' ) ) );
+        }
+
+        if ( $match['player_1_id'] && $match['player_2_id'] ) {
+            wp_send_json_error( array( 'message' => __( 'Both slots are already filled.', 'tournament-bracket-manager' ) ) );
         }
 
         // Place the player in the first empty slot.

@@ -67,6 +67,8 @@
         var scheduleMode = bracket && bracket.getAttribute('data-schedule-mode') === 'scheduled';
         var currentDate  = matchEl.getAttribute('data-scheduled-date') || '';
 
+        var openReg      = bracket && bracket.getAttribute('data-open-registration') === '1';
+
         var body = popover.querySelector('.tbm-popover-body');
         body.innerHTML = '';
 
@@ -75,7 +77,12 @@
         popover.querySelector('.tbm-popover-error').style.display   = 'none';
         body.style.display = 'block';
 
-        if (status === 'ready' && players.length === 2) {
+        // Detect open slot: if tournament has open registration and match has empty slots.
+        var hasEmptySlot = openReg && matchEl.querySelector('.tbm-slot-empty') !== null;
+
+        if (status === 'open' || (hasEmptySlot && status !== 'completed')) {
+            buildOpenSlotPopover(popover, body, matchEl, scheduleMode, currentDate);
+        } else if (status === 'ready' && players.length === 2) {
             buildReadyPopover(popover, body, players, scoreEnabled, scheduleMode, currentDate);
         } else if (status === 'completed') {
             buildCompletedPopover(popover, body, players, scheduleMode, currentDate);

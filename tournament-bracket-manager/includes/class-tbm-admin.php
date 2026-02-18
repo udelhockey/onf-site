@@ -303,7 +303,15 @@ class TBM_Admin {
                 <?php if ( '1' === $open_reg ) : ?>
                 <tr>
                     <th><?php esc_html_e( 'Registration', 'tournament-bracket-manager' ); ?></th>
-                    <td><?php esc_html_e( 'Open — late entries allowed', 'tournament-bracket-manager' ); ?></td>
+                    <td>
+                        <?php
+                        $saved_size = get_post_meta( $post->ID, '_tbm_bracket_size', true );
+                        printf(
+                            esc_html__( 'Open — %d-player bracket, late entries allowed', 'tournament-bracket-manager' ),
+                            $saved_size ? (int) $saved_size : count( $player_ids )
+                        );
+                        ?>
+                    </td>
                 </tr>
                 <?php endif; ?>
                 <tr>

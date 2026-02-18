@@ -89,6 +89,7 @@ class TBM_Frontend {
         $total_rounds  = (int) get_post_meta( $tournament_id, '_tbm_total_rounds', true );
         $score_enabled = get_post_meta( $tournament_id, '_tbm_score_enabled', true ) === '1';
         $schedule_mode = get_post_meta( $tournament_id, '_tbm_schedule_mode', true ) ?: 'classic';
+        $open_reg      = get_post_meta( $tournament_id, '_tbm_open_registration', true ) === '1';
         $is_admin      = current_user_can( 'manage_tournament_brackets' );
 
         if ( empty( $matches ) || ! $total_rounds ) {
@@ -117,7 +118,7 @@ class TBM_Frontend {
             $html .= '<div class="tbm-round" data-round="' . $r . '">';
 
             foreach ( $round_matches as $match ) {
-                $html .= $this->render_match_html( $match, $player_map, $score_enabled, $is_admin, $schedule_mode );
+                $html .= $this->render_match_html( $match, $player_map, $score_enabled, $is_admin, $schedule_mode, $open_reg );
             }
 
             $html .= '</div>';
@@ -144,24 +145,27 @@ class TBM_Frontend {
     /**
      * Render a single match box.
      */
-    private function render_match_html( $match, $player_map, $score_enabled, $is_admin, $schedule_mode = 'classic' ) {
+    private function render_match_html( $match, $player_map, $score_enabled, $is_admin, $schedule_mode = 'classic', $open_reg = false ) {
         $status   = $match['status'];
         $match_id = $match['id'];
         $sched    = isset( $match['scheduled_date'] ) ? $match['scheduled_date'] : null;
+        $has_empty = ! $match['player_1_id'] || ! $match['player_2_id'];
 
         $html = '<div class="tbm-match" data-match-id="' . esc_attr( $match_id ) . '" data-status="' . esc_attr( $status ) . '"'
               . ( $sched ? ' data-scheduled-date="' . esc_attr( $sched ) . '"' : '' ) . '>';
 
         // Player 1.
+        // For open-reg tournaments, show "Open" label on empty slots regardless of match status.
+        $slot_status = ( $open_reg && $has_empty && 'completed' !== $status ) ? 'open' : $status;
         $html .= $this->render_player_slot(
             $match['player_1_id'], $match['player_1_score'],
-            $match['winner_id'], $player_map, $score_enabled, $match['status']
+            $match['winner_id'], $player_map, $score_enabled, $slot_status
         );
 
         // Player 2.
         $html .= $this->render_player_slot(
             $match['player_2_id'], $match['player_2_score'],
-            $match['winner_id'], $player_map, $score_enabled, $match['status']
+            $match['winner_id'], $player_map, $score_enabled, $slot_status
         );
 
         // Scheduled date label (visible to everyone in scheduled mode).
@@ -175,14 +179,16 @@ class TBM_Frontend {
         }
 
         // Gear icon for admins on actionable matches.
-        // In scheduled mode, also show gear on "pending" matches so admins can set dates.
-        // In open reg, show gear on "open" matches so admins can assign players.
-        $gear_statuses = array( 'ready', 'completed' );
+        $gear_statuses = array( 'ready', 'completed', 'open' );
         if ( 'scheduled' === $schedule_mode ) {
             $gear_statuses[] = 'pending';
         }
-        $gear_statuses[] = 'open'; // Always show gear on open slots.
-        if ( $is_admin && in_array( $status, $gear_statuses, true ) ) {
+        // In open-reg, show gear on any match with empty slots (for player assignment).
+        $show_gear = in_array( $status, $gear_statuses, true );
+        if ( ! $show_gear && $open_reg && $has_empty && 'completed' !== $status ) {
+            $show_gear = true;
+        }
+        if ( $is_admin && $show_gear ) {
             $html .= '<button type="button" class="tbm-match-admin-gear" aria-label="'
                    . esc_attr__( 'Manage match', 'tournament-bracket-manager' )
                    . '"><span class="dashicons dashicons-admin-generic"></span></button>';
