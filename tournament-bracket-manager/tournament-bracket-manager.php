@@ -3,7 +3,7 @@
  * Plugin Name: Tournament Bracket Manager
  * Plugin URI:  https://example.com/tournament-bracket-manager
  * Description: Create and manage single-elimination tournament brackets with player integration, manual/random seeding, and frontend admin controls.
- * Version:     1.1.0
+ * Version:     1.1.1
  * Author:      Bob
  * Author URI:  https://example.com
  * License:     GPL-2.0-or-later
@@ -17,7 +17,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Plugin constants.
-define( 'TBM_VERSION', '1.1.0' );
+define( 'TBM_VERSION', '1.1.1' );
 define( 'TBM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TBM_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'TBM_PLUGIN_FILE', __FILE__ );

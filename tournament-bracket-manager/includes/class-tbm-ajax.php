@@ -254,13 +254,15 @@ class TBM_Ajax {
 
         $player_ids     = get_post_meta( $tournament_id, '_tbm_player_ids', true );
         $seeding_method = get_post_meta( $tournament_id, '_tbm_seeding_method', true );
+        $open_reg       = get_post_meta( $tournament_id, '_tbm_open_registration', true ) === '1';
+        $bracket_size   = (int) get_post_meta( $tournament_id, '_tbm_bracket_size', true );
 
         if ( empty( $player_ids ) || ! is_array( $player_ids ) ) {
             wp_send_json_error( array( 'message' => __( 'No players found for this tournament.', 'tournament-bracket-manager' ) ) );
         }
 
         // Re-generate (re-randomizes if random seeding).
-        $result = TBM_Bracket::generate_bracket( $player_ids, $seeding_method );
+        $result = TBM_Bracket::generate_bracket( $player_ids, $seeding_method, $open_reg, $bracket_size );
 
         update_post_meta( $tournament_id, '_tbm_status', 'started' );
         update_post_meta( $tournament_id, '_tbm_player_ids', $result['player_ids'] );
