@@ -139,6 +139,11 @@ class TBM_Ajax {
         $open_reg       = isset( $_POST['open_registration'] ) && $_POST['open_registration'] === '1';
         $bracket_size   = isset( $_POST['bracket_size'] ) ? absint( $_POST['bracket_size'] ) : 0;
 
+        // If a bracket size is explicitly set, open registration is implied.
+        if ( $bracket_size > 0 ) {
+            $open_reg = true;
+        }
+
         // Validate tournament exists.
         $post = get_post( $tournament_id );
         if ( ! $post || 'tournament' !== $post->post_type ) {

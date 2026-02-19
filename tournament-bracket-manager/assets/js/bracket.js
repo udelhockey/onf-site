@@ -78,16 +78,29 @@
         body.style.display = 'block';
 
         // Detect open slot: if tournament has open registration and match has empty slots.
-        var hasEmptySlot = openReg && matchEl.querySelector('.tbm-slot-empty') !== null;
-        // In open-reg, round 1 matches always get the manage-slot popover (add/remove players).
+        var hasEmptySlot = matchEl.querySelector('.tbm-slot-empty') !== null;
         var matchId   = matchEl.getAttribute('data-match-id') || '';
         var isRound1  = matchId.indexOf('r1_') === 0;
-        var useManage = openReg && isRound1 && status !== 'completed';
 
-        if (useManage || status === 'open' || (hasEmptySlot && status !== 'completed')) {
+        // In open-reg round 1: show manage-slot popover ONLY when there are empty slots.
+        // When both slots are filled (status=ready), show the normal advance/score UI
+        // but add a "manage players" link to switch to the slot manager.
+        if (status === 'open' || (openReg && hasEmptySlot && status !== 'completed')) {
             buildOpenSlotPopover(popover, body, matchEl, scheduleMode, currentDate);
         } else if (status === 'ready' && players.length === 2) {
             buildReadyPopover(popover, body, players, scoreEnabled, scheduleMode, currentDate);
+            // In open-reg round 1, add a link to switch to manage-slot view.
+            if (openReg && isRound1) {
+                var manageLink = document.createElement('div');
+                manageLink.className = 'tbm-popover-manage-link';
+                manageLink.innerHTML = '<a href="#" class="tbm-popover-manage-toggle">Change players</a>';
+                manageLink.querySelector('a').addEventListener('click', function(e) {
+                    e.preventDefault();
+                    body.innerHTML = '';
+                    buildOpenSlotPopover(popover, body, matchEl, scheduleMode, currentDate);
+                });
+                body.appendChild(manageLink);
+            }
         } else if (status === 'completed') {
             buildCompletedPopover(popover, body, players, scheduleMode, currentDate);
         } else if (status === 'pending' && scheduleMode) {
