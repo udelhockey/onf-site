@@ -127,26 +127,26 @@ function onf_render_event_roster_box( WP_Post $post ) {
  */
 function onf_render_event_player_show_box( WP_Post $post ) {
 	wp_nonce_field( 'onf_save_player_show_' . $post->ID, 'onf_player_show_nonce' );
-	$choice   = onf_event_player_items( $post->ID );
-	$sitewide = onf_player_items_sitewide();
-	$current  = null === $choice['items'] ? $sitewide : $choice['items'];
-	if ( $choice['from'] && $choice['from'] !== $post->ID ) {
+	$choice  = onf_event_player_items( $post->ID );
+	$current = null === $choice['items'] ? onf_player_items_sitewide() : $choice['items'];
+	if ( $choice['from'] === $post->ID ) {
+		echo '<p class="description">' . esc_html__( 'This event has its own choices.', 'onf-core' ) . '</p>';
+	} elseif ( $choice['from'] ) {
 		/* translators: %s: event name */
-		echo '<p class="description">' . esc_html( sprintf( __( 'Not set yet — using the %s’s choices. Saving this event keeps them (or your changes) for this event.', 'onf-core' ), get_the_title( $choice['from'] ) ) ) . '</p>';
-	} elseif ( ! $choice['from'] ) {
-		echo '<p class="description">' . esc_html__( 'Not set yet — everything allowed site-wide is shown.', 'onf-core' ) . '</p>';
+		echo '<p class="description">' . esc_html( sprintf( __( 'Using the %s’s choices. Change a box and update to give this event its own.', 'onf-core' ), get_the_title( $choice['from'] ) ) ) . '</p>';
+	} else {
+		echo '<p class="description">' . esc_html__( 'Using the site-wide defaults (Gifts → Settings → Player pages). Change a box and update to give this event its own.', 'onf-core' ) . '</p>';
 	}
 	foreach ( onf_player_display_items() as $item => $label ) {
-		$allowed = in_array( $item, $sitewide, true );
 		printf(
-			'<label style="display:block;margin:2px 0%s"><input type="checkbox" name="onf_player_show[]" value="%s" %s %s> %s%s</label>',
-			$allowed ? '' : ';opacity:.6',
+			'<label style="display:block;margin:2px 0"><input type="checkbox" name="onf_player_show[]" value="%s" %s> %s</label>',
 			esc_attr( $item ),
 			checked( in_array( $item, $current, true ), true, false ),
-			disabled( ! $allowed, true, false ),
-			esc_html( $label ),
-			$allowed ? '' : ' <em>' . esc_html__( '(hidden site-wide)', 'onf-core' ) . '</em>'
+			esc_html( $label )
 		);
+	}
+	if ( $choice['from'] === $post->ID ) {
+		echo '<label style="display:block;margin:8px 0 2px"><input type="checkbox" name="onf_player_show_reset" value="1"> ' . esc_html__( 'Go back to the defaults', 'onf-core' ) . '</label>';
 	}
 	echo '<p class="description">' . esc_html__( 'Collected either way; this only decides what shows on player pages for this event. Next year’s event in the same series starts with these choices.', 'onf-core' ) . '</p>';
 }
@@ -160,13 +160,16 @@ add_action(
 		// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized below.
 		$show_nonce = sanitize_text_field( wp_unslash( $_POST['onf_player_show_nonce'] ?? '' ) );
 		if ( wp_verify_nonce( $show_nonce, 'onf_save_player_show_' . $post_id ) ) {
-			$sitewide = onf_player_items_sitewide();
-			$posted   = array_map( 'strval', (array) wp_unslash( $_POST['onf_player_show'] ?? array() ) );
-			// Items hidden site-wide can't be posted (disabled boxes); keep this event's earlier choice for them.
-			$own   = onf_event_player_items( $post_id )['items'] ?? array_keys( onf_player_display_items() );
-			$keep  = array_diff( array_intersect( $own, array_keys( onf_player_display_items() ) ), $sitewide );
-			$items = array_values( array_intersect( array_keys( onf_player_display_items() ), array_merge( array_intersect( $posted, $sitewide ), $keep ) ) );
-			update_post_meta( $post_id, '_onf_player_show', $items );
+			$all    = array_keys( onf_player_display_items() );
+			$posted = array_values( array_intersect( $all, array_map( 'strval', (array) wp_unslash( $_POST['onf_player_show'] ?? array() ) ) ) );
+			// What this event would show without its own choice (series carry-over, else site-wide defaults).
+			delete_post_meta( $post_id, '_onf_player_show' );
+			$inherited = onf_event_player_items( $post_id )['items'] ?? onf_player_items_sitewide();
+			$inherited = array_values( array_intersect( $all, $inherited ) );
+			// Store a choice only when it differs, so untouched events keep following the defaults.
+			if ( empty( $_POST['onf_player_show_reset'] ) && $posted !== $inherited ) {
+				update_post_meta( $post_id, '_onf_player_show', $posted );
+			}
 		}
 		$roster_nonce = sanitize_text_field( wp_unslash( $_POST['onf_roster_nonce'] ?? '' ) );
 		if ( wp_verify_nonce( $roster_nonce, 'onf_save_roster_' . $post_id ) ) {

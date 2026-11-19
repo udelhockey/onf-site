@@ -1,11 +1,11 @@
 <?php
 /**
  * What player pages show. Every profile field is always collected (player edit screen, registration);
- * whether it appears on the site is decided twice:
- * 1. Site-wide (Gifts → Settings → Player pages): unticked = collected only, never shown.
- * 2. Per event ("Show on player pages" on the event): e.g. last team and EliteProspects stats for the
- *    junior events, not for the alumni games. An event without its own choice uses the newest event in
- *    the same series that has one (so a new year carries over last year's), else everything allowed.
+ * whether it appears on the site:
+ * 1. Per event ("Show on player pages" on the event): e.g. last team and EliteProspects stats for the
+ *    junior events, not for the alumni games. The event's own choice is used as-is.
+ * 2. An event without its own choice uses the newest event in the same series that has one (so a new
+ *    year carries over last year's), else the site-wide defaults (Gifts → Settings → Player pages).
  * A player page follows the event it is about (onf_player_focus_event()).
  */
 
@@ -32,7 +32,7 @@ function onf_player_display_items() {
 }
 
 /**
- * Items allowed on player pages site-wide.
+ * Site-wide defaults: what player pages show when the event (and its series) has no choice of its own.
  *
  * @return string[]
  */
@@ -55,7 +55,7 @@ function onf_event_player_items_own( int $event_id ) {
 /**
  * What an event's player pages show, and where that choice comes from.
  *
- * @return array [ items => string[]|null (null = everything allowed site-wide), from => event ID (0 = none) ]
+ * @return array [ items => string[]|null (null = use the site-wide defaults), from => event ID (0 = none) ]
  */
 function onf_event_player_items( int $event_id ) {
 	$own = $event_id ? onf_event_player_items_own( $event_id ) : null;
@@ -90,7 +90,7 @@ function onf_player_shows( int $player_id, string $item ) {
 	if ( ! isset( $cache[ $player_id ] ) ) {
 		$event               = onf_player_focus_event( $player_id );
 		$event_items         = onf_event_player_items( $event )['items'];
-		$cache[ $player_id ] = null === $event_items ? onf_player_items_sitewide() : array_values( array_intersect( onf_player_items_sitewide(), $event_items ) );
+		$cache[ $player_id ] = null === $event_items ? onf_player_items_sitewide() : $event_items;
 	}
 	return in_array( $item, $cache[ $player_id ], true );
 }

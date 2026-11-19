@@ -78,14 +78,14 @@ function onf_render_settings_page() {
 
 			<h2><?php esc_html_e( 'Player pages', 'onf-core' ); ?></h2>
 			<table class="form-table" role="presentation">
-				<tr><th><?php esc_html_e( 'Show on player pages', 'onf-core' ); ?></th>
+				<tr><th><?php esc_html_e( 'Show on player pages (defaults)', 'onf-core' ); ?></th>
 					<td><fieldset>
 						<?php $shown = onf_player_items_sitewide(); ?>
 						<?php foreach ( onf_player_display_items() as $item => $label ) : ?>
 							<label style="display:block;margin-bottom:4px"><input type="checkbox" name="player_show[]" value="<?php echo esc_attr( $item ); ?>" <?php checked( in_array( $item, $shown, true ) ); ?>> <?php echo esc_html( $label ); ?></label>
 						<?php endforeach; ?>
 						<input type="hidden" name="player_show_sent" value="1">
-						<p class="description"><?php esc_html_e( 'Unticked = still collected (player edit screen, registration) but never shown on the site. Each event can hide more for its own players (event → Show on player pages). Jersey size is always collected only.', 'onf-core' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Defaults for every event that hasn’t made its own choice (event → Show on player pages). Unticked = still collected (player edit screen, registration), just not shown. Jersey size is always collected only.', 'onf-core' ); ?></p>
 					</fieldset></td></tr>
 			</table>
 
