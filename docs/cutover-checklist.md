@@ -10,7 +10,7 @@ _Written 2026-11-30. Keep it current; tick items as they're done._
 Who does what:
 - **Bob** uploads zips, clicks buttons and makes the decisions.
 - **Claude** checks results (read-only) and builds whatever is still missing.
-- Live isn't connected to WPVibe yet. Connecting it read-only lets Claude verify each step on live the same way it does on staging.
+- Live is connected to WPVibe (2026-11-30, reads only until cutover). Claude checks each step there. Live and staging post IDs overlap (e.g. 34811 is a GiveWP form on live but an event on staging), which is one more reason never to merge the two databases.
 
 ---
 
@@ -22,7 +22,7 @@ Who does what:
   - Submit the form twice: once as a new person, once as an existing player with a new phone number.
   - Check Players → From registration and Gifts → Email log.
   - Delete the test event afterwards.
-- [ ] **Decide: retire GiveWP's old forms everywhere (BUILD NEEDED, Claude).** 38 non-player items still show GiveWP:
+- [ ] **Decide: retire GiveWP's old forms everywhere (BUILD NEEDED, Claude).** 38 non-player items on staging (39 on live, read 2026-11-30: the extra one is page 34792) still show GiveWP:
   - old event player lists (2019–2026 "… Players" pages)
   - three old "Donate" pages (4244, 5580, 5611)
   - Donation Confirmation and five Donor Dashboard pages
@@ -40,7 +40,7 @@ Who does what:
 - [ ] **Stripe:**
   - Bob can log in to the live Stripe account (opennetfoundation).
   - Optional: ask Stripe about nonprofit pricing, then set the card fee in Gifts → Settings to match.
-- [ ] **GiveWP licence:** check its status today (renewal was due end of November). If it has lapsed, plan cutover soon. There are reports of a 2% Stripe fee on unlicensed GiveWP.
+- [ ] **GiveWP licence:** read on live 2026-11-30. GiveWP last saw an active licence on **Nov 22**; its latest check was Nov 28. It has most likely lapsed. The platform fee setting still reads **0%**. Bob: confirm in GiveWP → Licenses. Cut over soon either way, and check Stripe payouts for any fee on gifts made in the meantime.
 - [ ] **Pick a cutover day:** a quiet weekday, no event open, about 2–3 hours.
 
 ## 2. Cutover day: safety copies first (live)
@@ -73,6 +73,7 @@ Player pages keep working on GiveWP throughout this section. Visitors see no cha
 - [ ] **Gifts → Totals → "Group events into series and link funds".** Check Events → Series.
 - [ ] **Gifts → Import from GiveWP:**
   - [ ] **Review the map before running.** Check the 2026 DuHadaway Cup forms especially: each one should point to the right player and to the 2026 DuHadaway Cup event, not a new "historical" player.
+    - Read on live 2026-11-30: 23 forms, 26 completed live gifts, **$1,925.25**, Oct 14 – Nov 11. Every form already sits on a published player page with the same name, so the map should be clean.
   - [ ] Run the import. Then check **Reconcile: every player, event and fund matches GiveWP to the cent.**
   - [ ] Claude verifies independently (row counts, totals, 0 untagged, 0 emails sent).
 
