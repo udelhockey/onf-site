@@ -1,0 +1,141 @@
+# Cutover checklist: live site moves to onf-theme + onf-core donations
+
+_Written 2026-11-30. Keep it current; tick items as they're done._
+
+**How we cut over: install on live and redo the setup.** Do not push staging over live.
+- Staging is a copy of live from early October. A SiteGround push would wipe everything live has gained since then: the 2026 DuHadaway Cup donations and registrations, new players, Ninja Forms entries.
+- It would also bring over staging-only things: Stripe test keys, Do Not Send, Zaps switched off, about 1,000 `staging2` addresses.
+- Most of the staging setup is one-click tools that are safe to run again. The hand-made part is small (listed in section 4).
+
+Who does what:
+- **Bob** uploads zips, clicks buttons and makes the decisions.
+- **Claude** checks results (read-only) and builds whatever is still missing.
+- Live isn't connected to WPVibe yet. Connecting it read-only lets Claude verify each step on live the same way it does on staging.
+
+---
+
+## 1. Before cutover day (on staging)
+
+- [ ] **Staging runs the zips that go live:** onf-core **0.10.2** (or later) and onf-theme **0.1.1**.
+- [ ] **Registration hook test** (it has never run on staging; 0 players came from registration).
+  - Create a test event (status Registration open) with its Registration link pointing to the staging page with form 4.
+  - Submit the form twice: once as a new person, once as an existing player with a new phone number.
+  - Check Players → From registration and Gifts → Email log.
+  - Delete the test event afterwards.
+- [ ] **Decide: retire GiveWP's old forms everywhere (BUILD NEEDED, Claude).** 38 non-player items still show GiveWP:
+  - old event player lists (2019–2026 "… Players" pages)
+  - three old "Donate" pages (4244, 5580, 5611)
+  - Donation Confirmation and five Donor Dashboard pages
+  - the Info Solutions Team Fund landing pages
+  - Save Our Rinks / Make Steve Shave posts
+  - two reusable blocks ("Player", "Player Totals")
+
+  Today ONF mode hides `[give_form]` on player pages only. Unless something else is done, those old pages could keep taking GiveWP donations after cutover, or show raw `[give_…]` text once GiveWP is switched off. **Proposal (onf-core 0.11):** a "GiveWP retired" setting that, site-wide:
+  - turns a GiveWP form into an ONF Donate button for the same player, event or fund (from the import map)
+  - turns old player-list grids into the event's Top fundraisers list
+  - replaces donor dashboard and receipt pages with a short note and a contact link
+
+  Then GiveWP can be switched off safely. A few of those pages are better as redirects to the new event pages; Bob picks which.
+- [ ] **Delete the staging test gifts and test page** (test-mode only). This keeps staging totals matching live for comparison.
+- [ ] **Stripe:**
+  - Bob can log in to the live Stripe account (opennetfoundation).
+  - Optional: ask Stripe about nonprofit pricing, then set the card fee in Gifts → Settings to match.
+- [ ] **GiveWP licence:** check its status today (renewal was due end of November). If it has lapsed, plan cutover soon. There are reports of a 2% Stripe fee on unlicensed GiveWP.
+- [ ] **Pick a cutover day:** a quiet weekday, no event open, about 2–3 hours.
+
+## 2. Cutover day: safety copies first (live)
+
+- [ ] SiteGround → Backups → **create a backup** (restore point).
+- [ ] Duplicator Pro → **full archive** of live, downloaded to the Mac.
+- [ ] GiveWP → Donations → Tools → **Export**: donations CSV (all columns), donors CSV. Also the Reports → Forms totals. Save all to the Mac.
+- [ ] Ninja Forms → Submissions → **export every form**: 4 Event Registration, 19 20 Something, and legacy forms 6, 8, 13, 14, 15, 18.
+
+## 3. Install onf-core (live)
+
+Player pages keep working on GiveWP throughout this section. Visitors see no change yet.
+
+- [ ] Plugins → Add New → Upload **onf-core-X.Y.Z.zip** → Activate.
+  - It takes the `player` post type over from CPT UI. Addresses and IDs stay the same.
+- [ ] **Gifts → Settings:**
+  - [ ] **Stripe: live keys** (publishable + secret). Live mode only works on opennetfoundation.org.
+  - [ ] **Webhook:** in the live Stripe dashboard → Developers → Webhooks, add the endpoint shown in Settings (`https://opennetfoundation.org/wp-json/onf/v1/stripe-webhook`).
+    - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`.
+    - Paste its signing secret into Settings.
+  - [ ] Click **Check the Stripe connection**.
+  - [ ] Organization & receipts (name, EIN, address), Emails (from address, admin emails), Donate form (amounts, minimum, card fee): copy from staging.
+  - [ ] Registration: form = **Event Registration (#4)**; "Email each registration to" = bob@ + rroux@.
+  - [ ] Player pages (defaults): untick anything that's collected only (e.g. height / weight).
+  - [ ] **Player-page donations stays on GiveWP for now.**
+- [ ] **Tools → ONF Migration:**
+  - [ ] Run the migration: events from GiveWP categories, roster entries, contact fields, GiveWP form IDs. Check the numbers against staging (staging got 21 events and 296 entries; live will have more because of DuHadaway 2026).
+  - [ ] **Fill EliteProspects IDs.**
+  - [ ] **Clean up old player addresses:** dry run first, then run.
+- [ ] **Gifts → Totals → "Group events into series and link funds".** Check Events → Series.
+- [ ] **Gifts → Import from GiveWP:**
+  - [ ] **Review the map before running.** Check the 2026 DuHadaway Cup forms especially: each one should point to the right player and to the 2026 DuHadaway Cup event, not a new "historical" player.
+  - [ ] Run the import. Then check **Reconcile: every player, event and fund matches GiveWP to the cent.**
+  - [ ] Claude verifies independently (row counts, totals, 0 untagged, 0 emails sent).
+
+## 4. Redo the hand-made staging setup (live)
+
+- [ ] **Merge** Nick Falkowski into Nicholas Falkowski (Players → Merge players; on staging, #5712 stayed).
+- [ ] **Archive** old youth/junior players: Players → "Last event before 2025" filter → bulk Archive (staging archived 119).
+- [ ] **Events:**
+  - Set real dates, venues and featured images.
+  - **Publish** the past events that should show as cards (staging published 2025 DuHadaway Cup, 2025 Info Solutions Holiday Giving Fund, 2026 Rouxster Shootout, 2026 Herb Mitchell Cup). Add **2026 DuHadaway Cup**.
+  - Set every finished event to **Closed**.
+  - Fix the migrated event names (e.g. 2018Player → 2018 Face-off for Teen Mental Health).
+- [ ] **Funds:** publish **General Donation** with "Accepting gifts" ticked, plus an excerpt and image. Leave the other funds as drafts.
+- [ ] **Rewards / Show on player pages / suggested amounts:** only needed for an event that's open. Set them when the next event is created.
+- [ ] Review Players → From registration (should be empty right after install).
+
+## 5. Switch the look and the donations (live)
+
+- [ ] Appearance → Themes → upload **onf-theme-X.Y.Z.zip** → **Live Preview**:
+  - Check Home, Events, an event, a player, Donate, About.
+  - Then **Activate**. Astra stays installed as the way back.
+- [ ] **Header menu** (Site Editor → Navigation). Copy the current staging menu:
+  - 2026 Rouxster Shootout Bracket (page)
+  - Events `/events/`
+  - Sponsors `/sponsors/`
+  - About `/about/`
+  - Contact `/contact-us/`
+  - Add 20 Something Hockey `/20s/` back if wanted; it isn't in the staging menu right now.
+- [ ] Pages → **Donate** (`/donation/`) → Template **Donate page**.
+- [ ] Templates → Theme Builder (Elementor) → set **"player -general"** and the other Theme Builder templates (including the "ONF Header") to **Draft**.
+- [ ] Gifts → Settings → **Player-page donations = ONF**. Old GiveWP forms disappear from player pages; the ONF Donate block shows.
+- [ ] If the 0.11 "GiveWP retired" setting is built: turn it on, then click through the 38 old pages (or apply the chosen redirects).
+- [ ] **Real-money test (Bob):**
+  - Give **$5** from a player page with your own card.
+  - Check that the gift lands, the receipt email arrives (with PDF), the player and admin emails arrive, and the totals update.
+  - Then **Refund** it from the Gifts list and check it shows as refunded.
+
+## 6. Retire GiveWP (live)
+
+- [ ] **Run Import from GiveWP once more** to pick up any gifts made during the cutover window (only new ones are added). Reconcile again.
+- [ ] Turn off GiveWP's Stripe gateway so no further GiveWP gifts are possible.
+  - GiveWP stays **active** until nothing on the site uses its shortcodes (section 1 decision). Then **deactivate** it.
+  - Its tables stay in the database as the archive. Don't delete them.
+- [ ] Delete plugins: **Jetpack**, **iframe**, **My WP Login Logo**, **Custom Post Type UI**. Deactivate **Classic Editor**.
+- [ ] Delete legacy Ninja Forms 6, 8, 13, 14, 15, 18 and their Zaps (after the exports in section 2).
+- [ ] Leave Ninja Forms form 4 and form 19 and their **Zapier → Google Sheet + Mailchimp** actions untouched.
+
+## 7. After cutover
+
+- [ ] **First week, daily:**
+  - Stripe dashboard payments match Gifts.
+  - Stripe → Webhooks shows no failed deliveries.
+  - Gifts → Email log shows receipts sent, not blocked.
+- [ ] **Registration form (live), same sitting as the Zap re-map:**
+  - Add College, College Class Year, High School, High School Grad Year, Current Team, Jersey Size if missing.
+  - Favorite NHL Team becomes a dropdown.
+  - Re-map the Zapier → Google Sheet step (new fields have new keys).
+  - Do one test submission with Bob's details and delete its sheet row.
+- [ ] Phase 4: rebuild the old Elementor pages on the new templates. Then remove Elementor / Elementor Pro and Ultimate Addons.
+- [ ] Update `docs/plan.md`: cutover done, GiveWP retired, dates.
+
+## Way back (if something goes badly on the day)
+
+1. Gifts → Settings → Player-page donations = **GiveWP**: the old forms are back on player pages straight away.
+2. Appearance → Themes → activate **Astra**, and set the Elementor Theme Builder templates back to Published.
+3. Last resort: restore the SiteGround backup from section 2. Anything given through ONF after that point is still in Stripe and can be re-entered as manual gifts.
