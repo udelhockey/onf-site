@@ -22,20 +22,45 @@ Who does what:
   - Submit the form twice: once as a new person, once as an existing player with a new phone number.
   - Check Players → From registration and Gifts → Email log.
   - Delete the test event afterwards.
-- [ ] **Decide: retire GiveWP's old forms everywhere (BUILD NEEDED, Claude).** 38 non-player items on staging (39 on live, read 2026-11-30: the extra one is page 34792) still show GiveWP:
-  - old event player lists (2019–2026 "… Players" pages)
-  - three old "Donate" pages (4244, 5580, 5611)
-  - Donation Confirmation and five Donor Dashboard pages
-  - the Info Solutions Team Fund landing pages
-  - Save Our Rinks / Make Steve Shave posts
-  - two reusable blocks ("Player", "Player Totals")
+- [x] **Retire GiveWP's old forms everywhere: built in onf-core 0.11.0** (Bob, 2026-11-30). On live, 39 non-player items use GiveWP. The 150 player pages are handled by Player-page donations = ONF.
+  - **Event player lists (11 pages)** → redirect to the event page.
+  - **Old event pages and posts with a GiveWP "raised" bar (15)**: once GiveWP is off, onf-core draws the same bar with ONF totals, keeping the message and goal. Nothing to do.
+  - **GiveWP system pages (Donation Confirmation + 5 Donor Dashboards)** → move to Trash after GiveWP is off. Redirect their addresses to `/donation/`, since old receipt emails link to them.
+  - **Others:**
+    - Info Solutions landing pages → their holiday-giving events.
+    - Donate (2021) → `/donation/`.
+    - Make Steve Shave keeps its page; its old form turns into nothing, because that fund doesn't take gifts.
+    - The Christopher Lavelle page stays as it is; his old form leads to a historical (unpublished) player, so it shows nothing.
+  - Any other `[give_form]` left anywhere becomes a "Support <player>" button, or the fund's ONF form. Donor walls and form grids show nothing.
 
-  Today ONF mode hides `[give_form]` on player pages only. Unless something else is done, those old pages could keep taking GiveWP donations after cutover, or show raw `[give_…]` text once GiveWP is switched off. **Proposal (onf-core 0.11):** a "GiveWP retired" setting that, site-wide:
-  - turns a GiveWP form into an ONF Donate button for the same player, event or fund (from the import map)
-  - turns old player-list grids into the event's Top fundraisers list
-  - replaces donor dashboard and receipt pages with a short note and a contact link
-
-  Then GiveWP can be switched off safely. A few of those pages are better as redirects to the new event pages; Bob picks which.
+  **Redirect list.** Paste it into Gifts → Settings → Old addresses. The table under the box shows where each line goes; "not published yet" lines start working once the event is published.
+  ```
+  # Event player lists → event pages
+  /2019-foja-players/ event:2019 Face-off for Juvenile Arthritis
+  /teen-mental-health-game/faceoff-players/ event:2018 Face-off for Teen Mental Health
+  /2019-chowder-cup/players-2019/ event:2019 Chowder Cup
+  /2020-chowder-cup/2020-chowder-cup-players/ event:2020 Chowder Cup
+  /2024-herb-mitchell-cup-players/ event:2024 Herb Mitchell Cup
+  /2024-duhadaway-cup-players/ event:2024 DuHadaway Cup
+  /2025-herb-mitchell-cup-players/ event:2025 Herb Mitchell Cup
+  /2025-duhadaway-cup-turkey-shootout-players/ event:2025 DuHadaway Cup
+  /2026-rouxter-shootout-players/ event:2026 Rouxster Shootout
+  /2026-herb-mitchell-cup-players/ event:2026 Herb Mitchell Cup
+  /2026-duhadaway-cup-turkey-shootout-players/ event:2026 DuHadaway Cup
+  # Info Solutions fund landing pages
+  /info-solutions-team-holiday-giving-fund/ series:Info Solutions Team Holiday Giving Fund
+  /2024-info-solutions-team-fund/ event:2024 Info Solutions Team Holiday Giving Fund
+  /2025-info-solutions-team-fund/ event:2025 Info Solutions Team Holiday Giving Fund
+  # Old donate page + GiveWP system pages
+  /2021-pre-draft/donate-2021/ /donation/
+  /donation-confirmation/ /donation/
+  /donor-dashboard/ /donation/
+  /donor-dashboard-2/ /donation/
+  /donor-dashboard-3/ /donation/
+  /donor-dashboard-4/ /donation/
+  /donor-dashboard-5/ /donation/
+  ```
+  Check the series name under Events → Series after grouping, and the event names after the migration (fix the line if a name differs).
 - [ ] **Delete the staging test gifts and test page** (test-mode only). This keeps staging totals matching live for comparison.
 - [ ] **Stripe:**
   - Bob can log in to the live Stripe account (opennetfoundation).
@@ -105,7 +130,7 @@ Player pages keep working on GiveWP throughout this section. Visitors see no cha
 - [ ] Pages → **Donate** (`/donation/`) → Template **Donate page**.
 - [ ] Templates → Theme Builder (Elementor) → set **"player -general"** and the other Theme Builder templates (including the "ONF Header") to **Draft**.
 - [ ] Gifts → Settings → **Player-page donations = ONF**. Old GiveWP forms disappear from player pages; the ONF Donate block shows.
-- [ ] If the 0.11 "GiveWP retired" setting is built: turn it on, then click through the 38 old pages (or apply the chosen redirects).
+- [ ] Paste the **redirect list** (section 1) into Gifts → Settings → Old addresses. Every line should resolve once the past events are published.
 - [ ] **Real-money test (Bob):**
   - Give **$5** from a player page with your own card.
   - Check that the gift lands, the receipt email arrives (with PDF), the player and admin emails arrive, and the totals update.
@@ -114,8 +139,9 @@ Player pages keep working on GiveWP throughout this section. Visitors see no cha
 ## 6. Retire GiveWP (live)
 
 - [ ] **Run Import from GiveWP once more** to pick up any gifts made during the cutover window (only new ones are added). Reconcile again.
-- [ ] Turn off GiveWP's Stripe gateway so no further GiveWP gifts are possible.
-  - GiveWP stays **active** until nothing on the site uses its shortcodes (section 1 decision). Then **deactivate** it.
+- [ ] **Deactivate GiveWP** and its add-ons (Stripe, PDF Receipts, Email Reports, Manual Donations, Elementor widgets). onf-core then takes over the old GiveWP shortcodes.
+  - Click through a few old pages: 2022 Chowder Cup (raised bar), Save Our Rinks, a redirected player list.
+  - Move **Donation Confirmation** and the **five Donor Dashboard** pages to Trash. Their addresses keep redirecting.
   - Its tables stay in the database as the archive. Don't delete them.
 - [ ] Delete plugins: **Jetpack**, **iframe**, **My WP Login Logo**, **Custom Post Type UI**. Deactivate **Classic Editor**.
 - [ ] Delete legacy Ninja Forms 6, 8, 13, 14, 15, 18 and their Zaps (after the exports in section 2).

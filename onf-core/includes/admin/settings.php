@@ -89,6 +89,24 @@ function onf_render_settings_page() {
 					</fieldset></td></tr>
 			</table>
 
+			<h2><?php esc_html_e( 'Old addresses (redirects)', 'onf-core' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr><th><label for="onf-redirects"><?php esc_html_e( 'Send old addresses to new pages', 'onf-core' ); ?></label></th>
+					<td><textarea id="onf-redirects" name="redirects" rows="8" class="large-text code" spellcheck="false"><?php echo esc_textarea( $s['redirects'] ); ?></textarea>
+					<p class="description"><?php esc_html_e( 'One per line: the old address, a space, then where it goes. Where it goes can be an address, or a name: event:2026 Herb Mitchell Cup · player:Al Gallo · fund:General Donation · series:DuHadaway Cup. A name only works once that page is published; until then the old page shows as before. Lines starting with # are notes.', 'onf-core' ); ?></p>
+					<?php $rules = onf_redirect_rules(); ?>
+					<?php if ( $rules ) : ?>
+						<table class="widefat striped" style="margin-top:8px;max-width:900px"><thead><tr><th><?php esc_html_e( 'Old address', 'onf-core' ); ?></th><th><?php esc_html_e( 'Goes to now', 'onf-core' ); ?></th></tr></thead><tbody>
+						<?php foreach ( $rules as $rule ) : ?>
+							<?php $to = onf_redirect_resolve( $rule['target'] ); ?>
+							<tr><td><code>/<?php echo esc_html( $rule['from'] ); ?>/</code></td>
+								<td><?php echo '' !== $to ? '<a href="' . esc_url( $to ) . '">' . esc_html( $to ) . '</a>' : '<em>' . esc_html( sprintf( /* translators: %s: target as written */ __( 'Not found or not published yet: %s', 'onf-core' ), $rule['target'] ) ) . '</em>'; ?></td></tr>
+						<?php endforeach; ?>
+						</tbody></table>
+					<?php endif; ?>
+					</td></tr>
+			</table>
+
 			<h2><?php esc_html_e( 'Registration', 'onf-core' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<tr><th><label for="onf-reg-form"><?php esc_html_e( 'Registration form (Ninja Forms)', 'onf-core' ); ?></label></th>
@@ -262,6 +280,7 @@ add_action(
 			$new[ $key ] = sanitize_textarea_field( $in[ $key ] ?? '' );
 		}
 		$new['player_donations'] = 'onf' === ( $in['player_donations'] ?? '' ) ? 'onf' : 'givewp';
+		$new['redirects']        = implode( "\n", array_filter( array_map( 'trim', preg_split( '/\R/', sanitize_textarea_field( $in['redirects'] ?? '' ) ) ), 'strlen' ) );
 		if ( ! empty( $in['player_show_sent'] ) ) {
 			$new['player_show'] = array_values( array_intersect( array_keys( onf_player_display_items() ), array_map( 'strval', (array) ( $in['player_show'] ?? array() ) ) ) );
 		} else {

@@ -25,6 +25,7 @@ function onf_settings_defaults() {
 
 		// Donate form.
 		'amounts'                    => '25, 50, 100, 250',
+		'redirects'                  => '',
 		'min_amount'                 => 5,
 		'fee_percent'                => 2.9,
 		'fee_fixed'                  => 0.30,
