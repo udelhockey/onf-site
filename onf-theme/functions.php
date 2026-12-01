@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ONF_THEME_VERSION', '0.1.4' );
+define( 'ONF_THEME_VERSION', '0.1.5' );
 
 add_action(
 	'wp_enqueue_scripts',
@@ -104,6 +104,14 @@ add_action(
 			array(
 				'name'  => 'logo-grid',
 				'label' => __( 'Logo grid', 'onf-theme' ),
+			)
+		);
+		// For a white or light logo inside a Logo grid: its tile turns navy.
+		register_block_style(
+			'core/image',
+			array(
+				'name'  => 'logo-on-dark',
+				'label' => __( 'Logo on dark', 'onf-theme' ),
 			)
 		);
 	}

@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Past sponsors: name, logo file (in uploads), website ('' = none known yet).
+ * Past sponsors: name, logo file (in uploads), website ('' = none known yet), true = light logo on a dark tile.
  * Beneficiaries (Skating Club of Wilmington, Tender Hearts, NAMI, Urban Promise, Arthritis Foundation …),
  * team and event logos are not sponsors and are left out.
  */
@@ -32,7 +32,7 @@ function onf_past_sponsors() {
 		array( 'Impex Beverages', '2024/03/impex.png', 'https://impexbev.com/' ),
 		array( 'INFA Energy Brokers', '2015/10/logo_infa.png', '' ),
 		array( 'Info Solutions', '2024/10/infosolutions-ccs-logo.webp', 'https://www.infosolutionsllc.com/' ),
-		array( 'J. Nelson Rigby Funeral Home', '2026/05/rigby.png', 'https://www.jnelsonrigbyfh.com/' ),
+		array( 'J. Nelson Rigby Funeral Home', '2026/05/rigby.png', 'https://www.jnelsonrigbyfh.com/', true ),
 		array( 'Luxury Hardware', '2023/05/luxury-hardware-scaled-e1745806787859.jpg', 'https://www.luxuryhardware.shop/' ),
 		array( 'Philadelphia Hockey Club', '2019/05/PHC_Logo_2-1.png', '' ),
 		array( 'PwC', '2024/04/onf-pwc-scaled.png', 'https://www.pwc.com/' ),
@@ -77,6 +77,7 @@ function onf_sponsor_logos() {
 				'name' => $s[0],
 				'id'   => $id,
 				'url'  => $s[2],
+				'dark' => ! empty( $s[3] ),
 			);
 		} else {
 			$out['missing'][] = $s[0];
@@ -97,6 +98,11 @@ function onf_sponsors_page_content( array $logos ) {
 			'id'       => (int) $logo['id'],
 			'sizeSlug' => 'medium',
 		);
+		$class = 'wp-block-image size-medium';
+		if ( ! empty( $logo['dark'] ) ) {
+			$attrs['className'] = 'is-style-logo-on-dark';
+			$class             .= ' is-style-logo-on-dark';
+		}
 		if ( $logo['url'] ) {
 			$attrs += array(
 				'linkDestination' => 'custom',
@@ -108,7 +114,7 @@ function onf_sponsors_page_content( array $logos ) {
 		} else {
 			$attrs['linkDestination'] = 'none';
 		}
-		$tiles .= "\n<!-- wp:image " . wp_json_encode( $attrs, JSON_UNESCAPED_SLASHES ) . " -->\n<figure class=\"wp-block-image size-medium\">" . $img . "</figure>\n<!-- /wp:image -->\n";
+		$tiles .= "\n<!-- wp:image " . wp_json_encode( $attrs, JSON_UNESCAPED_SLASHES ) . " -->\n<figure class=\"" . $class . "\">" . $img . "</figure>\n<!-- /wp:image -->\n";
 	}
 	$contact = esc_url( home_url( '/contact-us/' ) );
 	return '<!-- wp:group {"align":"full","className":"is-style-section-navy","style":{"spacing":{"padding":{"top":"var:preset|spacing|70","bottom":"var:preset|spacing|70"}}},"layout":{"type":"constrained"}} -->

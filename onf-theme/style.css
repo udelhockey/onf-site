@@ -3,7 +3,7 @@ Theme Name: ONF
 Theme URI: https://opennetfoundation.org
 Author: Madkel
 Description: Block theme for the Open Net Foundation. Colors, type and spacing live in theme.json (brand guide v1.1). Pairs with the ONF Core plugin for players, events, funds and donations.
-Version: 0.1.4
+Version: 0.1.5
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
@@ -192,4 +192,9 @@ main:focus {
 .wp-block-gallery.is-style-logo-grid.has-nested-images figure.wp-block-image:has(a):hover {
 	transform: translateY(-2px);
 	box-shadow: 0 6px 18px rgb(12 42 59 / 0.12);
+}
+/* Image style "Logo on dark": a white/light logo gets a navy tile. */
+.wp-block-gallery.is-style-logo-grid.has-nested-images figure.wp-block-image.is-style-logo-on-dark:not(#individual-image) {
+	background: var(--wp--preset--color--navy);
+	border-color: var(--wp--preset--color--navy);
 }
