@@ -24,6 +24,41 @@ const ONF_MIGRATION_ACF_GROUP = 'group_604fdf9b00e30';
  * GiveWP category slug → clean event name. `null` = not an event (left for the GiveWP import to map to a fund).
  * Categories not listed here keep their own name.
  */
+/**
+ * Teams inside one event, by GiveWP category (the 2022 Pre-Draft Showcase had two teams in different divisions).
+ */
+function onf_migration_team_names() {
+	return array(
+		'2022predraft-jra' => 'Junior A',
+		'2022predraft-co'  => 'College Open',
+	);
+}
+
+/**
+ * Fill empty roster teams from the players' GiveWP categories, for events made from more than one category.
+ *
+ * @return int Entries given a team.
+ */
+function onf_fill_teams_from_categories() {
+	global $wpdb;
+	$filled = 0;
+	foreach ( onf_migration_team_names() as $slug => $team ) {
+		$term = get_term_by( 'slug', $slug, 'give_forms_category' );
+		if ( ! $term ) {
+			continue;
+		}
+		$event = (int) $wpdb->get_var( $wpdb->prepare( "SELECT pm.post_id FROM {$wpdb->postmeta} pm JOIN {$wpdb->posts} p ON p.ID = pm.post_id AND p.post_status <> 'trash' WHERE pm.meta_key = '_onf_givewp_term_id' AND pm.meta_value = %d LIMIT 1", $term->term_id ) );
+		if ( ! $event ) {
+			continue;
+		}
+		$players = get_objects_in_term( $term->term_id, 'give_forms_category' );
+		foreach ( is_array( $players ) ? $players : array() as $player ) {
+			$filled += (int) $wpdb->query( $wpdb->prepare( 'UPDATE ' . onf_entries_table() . " SET team = %s WHERE event_id = %d AND player_id = %d AND team = ''", $team, $event, (int) $player ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+	}
+	return $filled;
+}
+
 function onf_migration_event_names() {
 	return array(
 		'2018player'                  => '2018 Face-off for Teen Mental Health',
@@ -94,6 +129,8 @@ function onf_render_migration_page() {
 		onf_render_ep_id_fill();
 		onf_render_photo_pages_tool();
 		onf_render_sponsors_page_tool();
+		onf_render_fill_teams_tool();
+		onf_render_about_staff_tool();
 		?>
 	</div>
 	<?php
@@ -196,11 +233,14 @@ function onf_migrate( bool $commit ) {
 		JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id AND tt.taxonomy = 'give_forms_category'
 		JOIN {$wpdb->posts} p ON p.ID = tr.object_id AND p.post_type = 'player' AND p.post_status IN ('publish', 'draft', 'private')"
 	);
+	$slugs = $wpdb->get_results( "SELECT t.term_id, t.slug FROM {$wpdb->terms} t JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id AND tt.taxonomy = 'give_forms_category'", OBJECT_K );
+	$teams = onf_migration_team_names();
 	foreach ( $links as $link ) {
 		if ( ! isset( $event_for[ $link->term_id ] ) ) {
 			++$report['entries']['skipped'];
 			continue;
 		}
+		$team = $teams[ $slugs[ $link->term_id ]->slug ?? '' ] ?? '';
 		$event_id = $event_for[ $link->term_id ];
 		$exists   = $event_id && $wpdb->get_var(
 			$wpdb->prepare( 'SELECT id FROM ' . onf_entries_table() . ' WHERE player_id = %d AND event_id = %d', $link->player_id, $event_id )
@@ -211,7 +251,7 @@ function onf_migrate( bool $commit ) {
 		}
 		++$report['entries']['new'];
 		if ( $commit && $event_id ) {
-			onf_add_entry( (int) $link->player_id, $event_id );
+			onf_add_entry( (int) $link->player_id, $event_id, array( 'team' => $team ) );
 		}
 	}
 
@@ -757,4 +797,20 @@ function onf_render_photo_pages_tool() {
 		printf( '<tr><td><a href="%s">%s</a></td><td>%d</td><td>%s</td></tr>', esc_url( get_permalink( $row['page'] ) ), esc_html( $row['title'] ), count( $row['photos'] ), $event ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 	}
 	echo '</tbody></table>';
+}
+
+function onf_render_fill_teams_tool() {
+	$done = null;
+	if ( isset( $_POST['onf_fill_teams'] ) && check_admin_referer( 'onf_fill_teams' ) ) {
+		$done = onf_fill_teams_from_categories();
+	}
+	echo '<hr><h2>' . esc_html__( 'Fill teams from GiveWP categories', 'onf-core' ) . '</h2>';
+	echo '<p>' . esc_html__( 'For an event that had one GiveWP category per team (2022 Pre-Draft Showcase: Junior A and College Open), puts each player on their team in the event’s roster. Only empty teams are filled; safe to run again.', 'onf-core' ) . '</p>';
+	if ( null !== $done ) {
+		/* translators: %d: number of players */
+		echo '<div class="notice notice-success inline"><p>' . esc_html( sprintf( __( '%d players given a team.', 'onf-core' ), $done ) ) . '</p></div>';
+	}
+	echo '<form method="post">';
+	wp_nonce_field( 'onf_fill_teams' );
+	echo '<button class="button" name="onf_fill_teams" value="1">' . esc_html__( 'Fill teams', 'onf-core' ) . '</button></form>';
 }

@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ONF_THEME_VERSION', '0.1.5' );
+define( 'ONF_THEME_VERSION', '0.1.6' );
 
 add_action(
 	'wp_enqueue_scripts',
@@ -76,7 +76,7 @@ add_filter(
 );
 
 function onf_theme_owns_request() {
-	return is_singular( array( 'player', 'onf_event', 'onf_fund' ) )
+	return is_singular( array( 'player', 'onf_event', 'onf_fund', 'onf_person' ) )
 		|| is_post_type_archive( 'onf_event' )
 		|| is_tax( 'onf_series' );
 }

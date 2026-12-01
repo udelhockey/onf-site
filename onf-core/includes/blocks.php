@@ -32,6 +32,8 @@ add_action(
 			'event-details'    => 'onf_render_event_details_block',
 			'cards'            => 'onf_render_cards_block',
 			'series-totals'    => 'onf_render_series_totals_block',
+			'people'           => 'onf_render_people_block',
+			'person-details'   => 'onf_render_person_details_block',
 		);
 		foreach ( $callbacks as $dir => $callback ) {
 			register_block_type( ONF_CORE_DIR . 'blocks/' . $dir, array( 'render_callback' => $callback ) );
@@ -676,6 +678,9 @@ function onf_render_leaderboard_block( $a, $content, $block ) {
 	if ( ! $rows ) {
 		return onf_block_note( __( 'Leaderboard: no players in this event yet.', 'onf-core' ) );
 	}
+	if ( 'roster' === get_post_meta( $event, 'player_list', true ) ) {
+		return onf_render_event_roster( $event, $rows, $a );
+	}
 	$limit   = (int) $a['limit'];
 	$more    = ! empty( $a['more'] ) && $limit > 0 && count( $rows ) > $limit;
 	$grid    = 'grid' === $a['layout'];
@@ -1152,3 +1157,166 @@ add_filter(
 		return is_singular( 'onf_event' ) && get_post_meta( get_queried_object_id(), '_onf_photo_page', true ) ? '' : $html;
 	}
 );
+
+/*
+ * ------------------------------------------------------------------------------------------------
+ * Event roster (Bob, 2026-12-01): the event's players as cards — photo, number, name, position and a
+ * fact or two — grouped by team when the roster has teams. Chosen per event (Event details → Player list
+ * on the event page = Roster); used for showcase teams (Chowder Cup, Pre-Draft) and the old rosters.
+ * ------------------------------------------------------------------------------------------------
+ */
+function onf_render_event_roster( int $event, array $rows, array $a ) {
+	$items = onf_event_player_items( $event )['items'];
+	$shown = null === $items ? onf_player_items_sitewide() : $items;
+	$shows = static fn( $item ) => in_array( $item, $shown, true );
+	$teams = array();
+	foreach ( onf_get_event_entries( $event ) as $entry ) {
+		$teams[ (int) $entry->player_id ] = trim( (string) ( $entry->team ?? '' ) );
+	}
+	$positions = onf_field_groups()['player']['onf_player_profile']['fields']['position'][2];
+
+	$groups = array();
+	foreach ( $rows as $row ) {
+		$groups[ $teams[ $row->player_id ] ?? '' ][] = $row;
+	}
+	uksort( $groups, static fn( $x, $y ) => ( '' === $x ) <=> ( '' === $y ) ?: strnatcasecmp( $x, $y ) );
+	$has_teams = count( array_filter( array_keys( $groups ), 'strlen' ) ) > 0;
+
+	$card = static function ( $row ) use ( $shows, $positions ) {
+		$id    = (int) $row->player_id;
+		$meta  = static fn( $k ) => trim( (string) get_post_meta( $id, $k, true ) );
+		$thumb = get_the_post_thumbnail( $id, 'medium', array( 'class' => 'onf-roster__img', 'alt' => '' ) );
+		if ( ! $thumb ) {
+			$initials = implode( '', array_map( static fn( $w ) => mb_substr( $w, 0, 1 ), array_slice( preg_split( '/\s+/', trim( $row->name ) ), 0, 2 ) ) );
+			$thumb    = '<span class="onf-roster__img onf-roster__img--initials" aria-hidden="true">' . esc_html( mb_strtoupper( $initials ) ) . '</span>';
+		}
+		$line = array();
+		if ( $shows( 'number' ) && '' !== $meta( 'jersey' ) ) {
+			$line[] = '#' . $meta( 'jersey' );
+		}
+		if ( $shows( 'position' ) && isset( $positions[ $meta( 'position' ) ] ) ) {
+			$line[] = $positions[ $meta( 'position' ) ];
+		}
+		$facts = array();
+		if ( $shows( 'hometown' ) && '' !== $meta( 'hometown' ) ) {
+			$facts[] = $meta( 'hometown' );
+		}
+		if ( $shows( 'last_team' ) && '' !== $meta( 'last_team' ) ) {
+			$facts[] = $meta( 'last_team' );
+		} elseif ( $shows( 'current_team' ) && '' !== $meta( 'current_team' ) ) {
+			$facts[] = $meta( 'current_team' );
+		} elseif ( $shows( 'college' ) && '' !== $meta( 'college' ) ) {
+			$facts[] = onf_school_with_year( $meta( 'college' ), $meta( 'college_class' ) );
+		}
+		return '<li class="onf-roster__player">' . $thumb . '<span class="onf-roster__body">'
+			. onf_maybe_link( $id, $row->name, 'onf-roster__name' )
+			. ( $line ? '<span class="onf-roster__meta">' . esc_html( implode( ' · ', $line ) ) . '</span>' : '' )
+			. ( $facts ? '<span class="onf-roster__facts">' . esc_html( implode( ' · ', $facts ) ) . '</span>' : '' )
+			. ( $row->total > 0 ? '<span class="onf-roster__raised">' . esc_html( sprintf( /* translators: %s: amount */ __( '%s raised', 'onf-core' ), onf_display_money( $row->total ) ) ) . '</span>' : '' )
+			. '</span></li>';
+	};
+	$order = static function ( $x, $y ) {
+		$nx = (int) get_post_meta( $x->player_id, 'jersey', true );
+		$ny = (int) get_post_meta( $y->player_id, 'jersey', true );
+		return ( 0 === $nx ) <=> ( 0 === $ny ) ?: $nx <=> $ny ?: strnatcasecmp( $x->name, $y->name );
+	};
+
+	$heading = trim( (string) $a['heading'] );
+	$html    = '<h2 class="onf-leaderboard__heading">' . esc_html( '' === $heading || 'Top fundraisers' === $heading ? __( 'Roster', 'onf-core' ) : $heading ) . '</h2>';
+	foreach ( $groups as $team => $players ) {
+		usort( $players, $order );
+		if ( $has_teams ) {
+			$html .= '<h3 class="onf-roster__team">' . esc_html( '' !== $team ? $team : __( 'Players', 'onf-core' ) ) . ' <span>' . count( $players ) . '</span></h3>';
+		}
+		$html .= '<ul class="onf-roster">' . implode( '', array_map( $card, $players ) ) . '</ul>';
+	}
+	$extra = ! empty( $a['anchor'] ) ? array( 'id' => sanitize_html_class( $a['anchor'] ) ) : array();
+	return onf_block_wrap( 'onf-leaderboard onf-roster-wrap', $html, $extra );
+}
+
+/*
+ * ------------------------------------------------------------------------------------------------
+ * Staff (Bob, 2026-12-01): photo cards for the board, committee and honorary board, each linking to its
+ * profile (/staff/name/); and the details strip on a profile.
+ * ------------------------------------------------------------------------------------------------
+ */
+function onf_staff_page_url() {
+	$page = get_page_by_path( 'staff' );
+	return $page && 'publish' === $page->post_status ? get_permalink( $page ) : '';
+}
+
+function onf_render_people_block( $a ) {
+	$people = get_posts(
+		array(
+			'post_type'      => 'onf_person',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'orderby'        => array(
+				'menu_order' => 'ASC',
+				'title'      => 'ASC',
+			),
+		)
+	);
+	$groups = onf_person_groups();
+	$want   = (string) $a['group'];
+	$by     = array();
+	foreach ( $people as $p ) {
+		$g = (string) get_post_meta( $p->ID, 'group', true );
+		$g = isset( $groups[ $g ] ) ? $g : 'board';
+		if ( '' === $want || $want === $g ) {
+			$by[ $g ][] = $p;
+		}
+	}
+	if ( ! $by ) {
+		return onf_block_note( __( 'Staff: no published staff profiles yet (Staff → Add New).', 'onf-core' ) );
+	}
+	$html = '' !== trim( (string) $a['heading'] ) ? '<h2 class="onf-people__heading">' . esc_html( $a['heading'] ) . '</h2>' : '';
+	foreach ( array_keys( $groups ) as $g ) {
+		if ( empty( $by[ $g ] ) ) {
+			continue;
+		}
+		if ( '' === $want ) {
+			$html .= '<h3 class="onf-people__group">' . esc_html( $groups[ $g ] ) . '</h3>';
+		}
+		$html .= '<ul class="onf-people">';
+		foreach ( $by[ $g ] as $p ) {
+			$img  = get_the_post_thumbnail( $p->ID, 'medium', array( 'class' => 'onf-people__img', 'alt' => '' ) );
+			if ( ! $img ) {
+				$initials = implode( '', array_map( static fn( $w ) => mb_substr( $w, 0, 1 ), array_slice( preg_split( '/\s+/', trim( $p->post_title ) ), 0, 2 ) ) );
+				$img      = '<span class="onf-people__img onf-people__img--initials" aria-hidden="true">' . esc_html( mb_strtoupper( $initials ) ) . '</span>';
+			}
+			$role  = trim( (string) get_post_meta( $p->ID, 'role', true ) );
+			$html .= '<li class="onf-people__person"><a class="onf-people__link" href="' . esc_url( get_permalink( $p ) ) . '">' . $img
+				. '<span class="onf-people__name">' . esc_html( $p->post_title ) . '</span>'
+				. ( '' !== $role ? '<span class="onf-people__role">' . esc_html( $role ) . '</span>' : '' )
+				. '</a></li>';
+		}
+		$html .= '</ul>';
+	}
+	return onf_block_wrap( 'onf-people-wrap', $html );
+}
+
+function onf_render_person_details_block( $a, $content, $block ) {
+	$id = onf_block_post_id( $block );
+	if ( 'onf_person' !== get_post_type( $id ) ) {
+		return onf_block_note( __( 'Staff profile details: shows on a staff profile.', 'onf-core' ) );
+	}
+	$role   = trim( (string) get_post_meta( $id, 'role', true ) );
+	$groups = onf_person_groups();
+	$group  = $groups[ (string) get_post_meta( $id, 'group', true ) ] ?? '';
+	$links  = array();
+	$li     = trim( (string) get_post_meta( $id, 'linkedin', true ) );
+	if ( '' !== $li ) {
+		$links[] = '<a href="' . esc_url( $li ) . '" target="_blank" rel="noopener">' . esc_html__( 'LinkedIn', 'onf-core' ) . '</a>';
+	}
+	$email = trim( (string) get_post_meta( $id, 'email', true ) );
+	if ( '' !== $email && get_post_meta( $id, 'show_email', true ) ) {
+		$links[] = '<a href="mailto:' . esc_attr( antispambot( $email ) ) . '">' . esc_html( antispambot( $email ) ) . '</a>';
+	}
+	$html  = '' !== $role ? '<p class="onf-person__role">' . esc_html( $role ) . '</p>' : '';
+	$html .= '' !== $group && $group !== $role ? '<p class="onf-person__group">' . esc_html( $group ) . '</p>' : '';
+	$html .= $links ? '<p class="onf-person__links">' . implode( ' · ', $links ) . '</p>' : '';
+	$staff = onf_staff_page_url();
+	$html .= $staff ? '<p class="onf-person__back"><a href="' . esc_url( $staff ) . '">' . esc_html__( '← All staff', 'onf-core' ) . '</a></p>' : '';
+	return onf_block_wrap( 'onf-person', $html );
+}

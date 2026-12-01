@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "onf/person-details",
+	"title": "Staff profile details",
+	"icon": "id",
+	"description": "On a staff profile: role, LinkedIn and email, and a link back to all staff.",
+	"category": "onf",
+	"textdomain": "onf-core",
+	"attributes": {},
+	"usesContext": [ "postId", "postType" ],
+	"supports": { "html": false },
+	"editorScript": "onf-blocks-editor",
+	"style": "onf-blocks"
+}

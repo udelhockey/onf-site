@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "onf/people",
+	"title": "Staff",
+	"icon": "groups",
+	"description": "Board, committee and honorary board as photo cards; each links to their profile.",
+	"category": "onf",
+	"keywords": [ "staff", "board", "people", "team" ],
+	"textdomain": "onf-core",
+	"attributes": {
+		"group": { "type": "string", "default": "" },
+		"heading": { "type": "string", "default": "" }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ], "spacing": { "margin": true } },
+	"editorScript": "onf-blocks-editor",
+	"style": "onf-blocks"
+}

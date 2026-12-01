@@ -37,6 +37,7 @@ function onf_add_entry( int $player_id, int $event_id, array $args = array() ) {
 			'goal'       => is_numeric( $goal ) ? $goal : null,
 			'sponsor'     => sanitize_text_field( $args['sponsor'] ?? '' ),
 			'jersey_size' => sanitize_text_field( $args['jersey_size'] ?? '' ),
+			'team'        => substr( sanitize_text_field( $args['team'] ?? '' ), 0, 60 ),
 			'status'     => $args['status'] ?? 'active',
 			'created_at' => current_time( 'mysql' ),
 		)
@@ -79,6 +80,9 @@ function onf_update_entry( int $player_id, int $event_id, array $data ) {
 	}
 	if ( isset( $data['jersey_size'] ) ) {
 		$row['jersey_size'] = substr( sanitize_text_field( $data['jersey_size'] ), 0, 20 );
+	}
+	if ( isset( $data['team'] ) ) {
+		$row['team'] = substr( sanitize_text_field( $data['team'] ), 0, 60 );
 	}
 	if ( ! $row ) {
 		return false;

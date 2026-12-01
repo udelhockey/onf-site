@@ -99,19 +99,23 @@ function onf_render_event_roster_box( WP_Post $post ) {
 		'<p><a class="button" href="%s">%s</a> <span class="description">%s</span></p>',
 		esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=onf_roster_csv&event=' . $post->ID ), 'onf_roster_csv_' . $post->ID ) ),
 		esc_html__( 'Download roster (CSV)', 'onf-core' ),
-		esc_html__( 'Name, email, phone, position, number, jersey size, sponsor, goal, raised.', 'onf-core' )
+		esc_html__( 'Name, email, phone, position, number, team, jersey size, sponsor, goal, raised.', 'onf-core' )
 	);
 	wp_nonce_field( 'onf_save_roster_' . $post->ID, 'onf_roster_nonce' );
 	echo '<table class="widefat striped"><thead><tr>';
-	echo '<th>#</th><th>' . esc_html__( 'Player', 'onf-core' ) . '</th><th>' . esc_html__( 'Jersey size', 'onf-core' ) . '</th><th>' . esc_html__( 'Goal', 'onf-core' ) . '</th><th>' . esc_html__( 'Raised', 'onf-core' ) . '</th>';
+	echo '<th>#</th><th>' . esc_html__( 'Player', 'onf-core' ) . '</th><th>' . esc_html__( 'Team', 'onf-core' ) . '</th><th>' . esc_html__( 'Jersey size', 'onf-core' ) . '</th><th>' . esc_html__( 'Goal', 'onf-core' ) . '</th><th>' . esc_html__( 'Raised', 'onf-core' ) . '</th>';
 	echo '</tr></thead><tbody>';
 	foreach ( $rows as $i => $row ) {
 		$entry = $row['entry'];
 		printf(
-			'<tr><td>%d</td><td><a href="%s">%s</a></td><td><input type="text" name="onf_jersey_size[%d]" value="%s" size="6" maxlength="20" aria-label="%s"></td><td>%s</td><td>%s</td></tr>',
+			'<tr><td>%d</td><td><a href="%s">%s</a></td><td><input type="text" name="onf_team[%d]" value="%s" size="12" maxlength="60" list="onf-teams" aria-label="%s"></td><td><input type="text" name="onf_jersey_size[%d]" value="%s" size="6" maxlength="20" aria-label="%s"></td><td>%s</td><td>%s</td></tr>',
 			(int) $i + 1,
 			esc_url( get_edit_post_link( $entry->player_id ) ),
 			esc_html( $entry->player_name ),
+			(int) $entry->player_id,
+			esc_attr( $entry->team ?? '' ),
+			/* translators: %s: player name */
+			esc_attr( sprintf( __( 'Team for %s', 'onf-core' ), $entry->player_name ) ),
 			(int) $entry->player_id,
 			esc_attr( $entry->jersey_size ?? '' ),
 			/* translators: %s: player name */
@@ -121,6 +125,12 @@ function onf_render_event_roster_box( WP_Post $post ) {
 		);
 	}
 	echo '</tbody></table>';
+	$teams = array_unique( array_filter( array_map( static fn( $r ) => (string) ( $r['entry']->team ?? '' ), $rows ) ) );
+	echo '<datalist id="onf-teams">';
+	foreach ( array_unique( array_merge( $teams, array( 'Team USA', 'Team Canada' ) ) ) as $t ) {
+		echo '<option value="' . esc_attr( $t ) . '">';
+	}
+	echo '</datalist><p class="description">' . esc_html__( 'Team: optional. When players have teams, the event page’s roster groups them (e.g. Team USA / Team Canada, Junior A / College Open).', 'onf-core' ) . '</p>';
 }
 
 /**
@@ -174,6 +184,9 @@ add_action(
 		}
 		$roster_nonce = sanitize_text_field( wp_unslash( $_POST['onf_roster_nonce'] ?? '' ) );
 		if ( wp_verify_nonce( $roster_nonce, 'onf_save_roster_' . $post_id ) ) {
+			foreach ( (array) wp_unslash( $_POST['onf_team'] ?? array() ) as $player_id => $team ) {
+				onf_update_entry( (int) $player_id, $post_id, array( 'team' => (string) $team ) );
+			}
 			foreach ( (array) wp_unslash( $_POST['onf_jersey_size'] ?? array() ) as $player_id => $size ) {
 				onf_update_entry( (int) $player_id, $post_id, array( 'jersey_size' => (string) $size ) );
 			}
@@ -198,7 +211,7 @@ add_action(
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( get_the_title( $event ) . ' roster.csv' ) . '"' );
 		$out = fopen( 'php://output', 'w' );
-		fputcsv( $out, array( 'Player', 'Email', 'Phone', 'Position', 'Number', 'Jersey size', 'Sponsor', 'Goal', 'Raised' ) );
+		fputcsv( $out, array( 'Player', 'Email', 'Phone', 'Position', 'Number', 'Team', 'Jersey size', 'Sponsor', 'Goal', 'Raised' ) );
 		foreach ( onf_get_event_entries( $event ) as $entry ) {
 			$p = (int) $entry->player_id;
 			$row = array(
@@ -207,6 +220,7 @@ add_action(
 				get_post_meta( $p, 'phone', true ),
 				$positions[ get_post_meta( $p, 'position', true ) ] ?? '',
 				get_post_meta( $p, 'jersey', true ),
+				$entry->team ?? '',
 				$entry->jersey_size ?? '',
 				'' !== (string) $entry->sponsor ? $entry->sponsor : get_post_meta( $p, 'sponsor', true ),
 				null === $entry->goal ? '' : $entry->goal,
@@ -253,12 +267,20 @@ function onf_merge_events( int $keep, int $gone ) {
 		return false;
 	}
 	$entries = onf_entries_table();
+	// "2022 Pre-Draft Showcase – Junior A" + "… – College Open": each side's players get that team.
+	$suffix = static fn( $id ) => preg_match( '/\s[–—-]\s(.+)$/u', get_the_title( $id ), $m ) ? trim( $m[1] ) : '';
+	if ( '' !== $suffix( $keep ) ) {
+		$wpdb->update( $entries, array( 'team' => $suffix( $keep ) ), array( 'event_id' => $keep, 'team' => '' ) );
+	}
+	if ( '' !== $suffix( $gone ) ) {
+		$wpdb->update( $entries, array( 'team' => $suffix( $gone ) ), array( 'event_id' => $gone, 'team' => '' ) );
+	}
 	$wpdb->update( onf_gifts_table(), array( 'event_id' => $keep ), array( 'event_id' => $gone ) );
 	foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$entries} WHERE event_id = %d", $gone ) ) as $e ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name.
 		$mine = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$entries} WHERE event_id = %d AND player_id = %d", $keep, $e->player_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( $mine ) {
 			$fill = array();
-			foreach ( array( 'sponsor', 'jersey_size' ) as $col ) {
+			foreach ( array( 'sponsor', 'jersey_size', 'team' ) as $col ) {
 				if ( '' === (string) $mine->$col && '' !== (string) $e->$col ) {
 					$fill[ $col ] = $e->$col;
 				}

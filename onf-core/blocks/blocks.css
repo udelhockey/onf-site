@@ -790,3 +790,136 @@ a.onf-leader__name:hover {
 .onf-leaderboard__list.is-grid .onf-leader:has(a.onf-leader__name):hover {
 	border-color: var(--onf-ice);
 }
+
+/* Event roster: player cards grouped by team. */
+.onf-roster__team {
+	margin: var(--wp--preset--spacing--50) 0 var(--wp--preset--spacing--30);
+	font-size: var(--wp--preset--font-size--large);
+}
+.onf-roster__team span {
+	color: var(--wp--preset--color--slate);
+	font-weight: 400;
+	font-size: 0.8em;
+}
+.onf-roster {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+	gap: var(--wp--preset--spacing--30);
+}
+.onf-roster__player {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 10px;
+	background: var(--wp--preset--color--white);
+	border: 1px solid var(--wp--preset--color--line);
+	border-radius: 6px;
+	min-width: 0;
+}
+.onf-roster__img {
+	flex: none;
+	width: 64px;
+	height: 64px;
+	border-radius: 50%;
+	object-fit: cover;
+}
+.onf-roster__img--initials {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--wp--preset--color--ice-tint);
+	color: var(--wp--preset--color--navy);
+	font-weight: 700;
+}
+.onf-roster__body {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.3;
+}
+.onf-roster__name {
+	font-weight: 700;
+	color: var(--wp--preset--color--navy);
+}
+.onf-roster__meta,
+.onf-roster__facts,
+.onf-roster__raised {
+	font-size: var(--wp--preset--font-size--small);
+	color: var(--wp--preset--color--slate);
+	overflow-wrap: anywhere;
+}
+.onf-roster__raised {
+	color: var(--wp--preset--color--rink);
+}
+
+/* Staff: photo cards linking to profiles. */
+.onf-people__group {
+	margin: var(--wp--preset--spacing--50) 0 var(--wp--preset--spacing--30);
+}
+.onf-people {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr));
+	gap: var(--wp--preset--spacing--40);
+}
+.onf-people__link {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 6px;
+	text-decoration: none;
+	color: inherit;
+}
+.onf-people__img {
+	width: 140px;
+	height: 140px;
+	border-radius: 50%;
+	object-fit: cover;
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.onf-people__img--initials {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--wp--preset--color--ice-tint);
+	color: var(--wp--preset--color--navy);
+	font-size: 2rem;
+	font-weight: 700;
+}
+.onf-people__link:hover .onf-people__img,
+.onf-people__link:focus-visible .onf-people__img {
+	transform: translateY(-2px);
+	box-shadow: 0 6px 18px rgb(12 42 59 / 0.18);
+}
+.onf-people__name {
+	font-weight: 700;
+	color: var(--wp--preset--color--navy);
+}
+.onf-people__link:hover .onf-people__name {
+	text-decoration: underline;
+}
+.onf-people__role {
+	font-size: var(--wp--preset--font-size--small);
+	color: var(--wp--preset--color--slate);
+}
+/* A staff profile's details. */
+.onf-person__role {
+	font-size: var(--wp--preset--font-size--large);
+	font-weight: 600;
+	color: var(--wp--preset--color--navy);
+	margin: 0;
+}
+.onf-person__group,
+.onf-person__links {
+	margin: 4px 0 0;
+	color: var(--wp--preset--color--slate);
+}
+.onf-person__back {
+	margin-top: var(--wp--preset--spacing--40);
+}

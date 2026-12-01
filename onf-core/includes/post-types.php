@@ -74,6 +74,40 @@ function onf_register_post_types() {
 			'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt' ),
 		)
 	);
+
+	// Board, committee and honorary board: one profile page each (/staff/name/), listed on About and Staff.
+	register_post_type(
+		'onf_person',
+		array(
+			'labels'       => array(
+				'name'          => __( 'Staff', 'onf-core' ),
+				'singular_name' => __( 'Staff profile', 'onf-core' ),
+				'add_new_item'  => __( 'Add New Staff Profile', 'onf-core' ),
+				'edit_item'     => __( 'Edit Staff Profile', 'onf-core' ),
+				'all_items'     => __( 'All Staff', 'onf-core' ),
+			),
+			'public'       => true,
+			'show_in_rest' => true,
+			'has_archive'  => false,
+			'rewrite'      => array(
+				'slug'       => 'staff',
+				'with_front' => false,
+			),
+			'menu_icon'    => 'dashicons-groups',
+			'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ),
+		)
+	);
+}
+
+/**
+ * Staff groups, in the order the Staff page lists them.
+ */
+function onf_person_groups() {
+	return array(
+		'board'     => __( 'Board members', 'onf-core' ),
+		'committee' => __( 'Committee members', 'onf-core' ),
+		'honorary'  => __( 'Honorary board members', 'onf-core' ),
+	);
 }
 
 /**

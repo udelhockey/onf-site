@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const ONF_CORE_DB_VERSION = '4'; // 4: entries.jersey_size.
+const ONF_CORE_DB_VERSION = '5'; // 4: entries.jersey_size. 5: entries.team.
 
 function onf_core_activate() {
 	onf_core_install_tables();
@@ -21,8 +21,20 @@ add_action(
 	static function () {
 		if ( get_option( 'onf_core_db_version' ) !== ONF_CORE_DB_VERSION ) {
 			onf_core_install_tables();
+			update_option( 'onf_flush_rewrites', 1 ); // New post types/addresses (e.g. /staff/name/) need fresh rules.
 		}
 	}
+);
+
+add_action(
+	'init',
+	static function () {
+		if ( get_option( 'onf_flush_rewrites' ) ) {
+			delete_option( 'onf_flush_rewrites' );
+			flush_rewrite_rules();
+		}
+	},
+	99
 );
 
 function onf_core_install_tables() {
@@ -48,6 +60,7 @@ function onf_core_install_tables() {
 			goal decimal(10,2) DEFAULT NULL,
 			sponsor varchar(191) NOT NULL DEFAULT '',
 			jersey_size varchar(20) NOT NULL DEFAULT '',
+			team varchar(60) NOT NULL DEFAULT '',
 			status varchar(20) NOT NULL DEFAULT 'active',
 			created_at datetime NOT NULL,
 			PRIMARY KEY  (id),

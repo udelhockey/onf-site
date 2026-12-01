@@ -380,6 +380,28 @@
 		save: noSave,
 	} );
 
+	registerBlockType( 'onf/people', {
+		edit: edit( function ( props ) {
+			return panel( __( 'Staff', 'onf-core' ), [
+				select( props, 'group', __( 'Who', 'onf-core' ), [
+					{ value: '', label: __( 'Everyone, by group', 'onf-core' ) },
+					{ value: 'board', label: __( 'Board members', 'onf-core' ) },
+					{ value: 'committee', label: __( 'Committee members', 'onf-core' ) },
+					{ value: 'honorary', label: __( 'Honorary board members', 'onf-core' ) },
+				] ),
+				text( props, 'heading', __( 'Heading', 'onf-core' ) ),
+			] );
+		} ),
+		save: noSave,
+	} );
+
+	registerBlockType( 'onf/person-details', {
+		edit: edit( function () {
+			return null;
+		} ),
+		save: noSave,
+	} );
+
 	registerBlockType( 'onf/series-totals', {
 		edit: edit( function ( props ) {
 			return panel( __( 'Series totals', 'onf-core' ), [
