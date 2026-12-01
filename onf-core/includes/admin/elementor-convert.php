@@ -223,6 +223,10 @@ function onf_elementor_source( int $post_id, bool $for_event ) {
 	$html = preg_replace( '/<!--.*?-->/s', '', $html );
 	$html = preg_replace( '/\b(Days|Hours|Minutes|Seconds)\b\s*(?=(Days|Hours|Minutes|Seconds|<|$))/', '', $html ); // Countdown labels.
 	$html = preg_replace( '/>\s*Previous\s*<\/?[a-z]*[^>]*>?\s*Next\s*</i', '><', $html ); // Carousel arrows.
+	// Elementor wraps a linked image as <a><figure><img></figure></a>; the converter wants <figure><a><img></a></figure>.
+	$html = preg_replace( '#<a\s+([^>]*href="[^"]*"[^>]*)>\s*<figure[^>]*>\s*(<img[^>]*>)\s*(?:<figcaption>.*?</figcaption>\s*)?</figure>\s*</a>#is', '<figure><a $1>$2</a></figure>', $html );
+	$html = preg_replace( '#(?<!<figure>)<a\s+([^>]*href="[^"]*"[^>]*)>\s*(<img[^>]*>)\s*</a>#is', '<figure><a $1>$2</a></figure>', $html );
+	$html = preg_replace( '#<a\b[^>]*>\s*</a>#is', '', $html ); // Empty links left by icons/carousels.
 	if ( $for_event ) {
 		$html = preg_replace( '/<h1\b[^>]*>.*?<\/h1>/is', '', $html ); // The event page shows its own title.
 		$html = preg_replace( '/\[(give_|ninja_form)[^\]]*\]/i', '', $html ); // The event page has its own totals and Register button.
