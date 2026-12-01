@@ -53,6 +53,9 @@ Who does what:
   /2025-info-solutions-team-fund/ event:2025 Info Solutions Team Holiday Giving Fund
   # Old donate page + GiveWP system pages
   /2021-pre-draft/donate-2021/ /donation/
+  /chowder-cup/donate/ /donation/
+  /pre-draft/donate/ /donation/
+  /2021-chowder-cup/donate/ /donation/
   /donation-confirmation/ /donation/
   /donor-dashboard/ /donation/
   /donor-dashboard-2/ /donation/
