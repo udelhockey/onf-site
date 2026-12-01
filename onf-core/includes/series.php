@@ -126,6 +126,10 @@ function onf_assign_series_from_title( int $event_id ) {
 	if ( $current ) {
 		return $current;
 	}
+	// Stand-alone events (e.g. the pre-2015 photo years) never join a series by title.
+	if ( get_post_meta( $event_id, '_onf_no_series', true ) ) {
+		return 0;
+	}
 	$name = onf_series_name_from_title( get_the_title( $event_id ) );
 	if ( '' === $name ) {
 		return 0;

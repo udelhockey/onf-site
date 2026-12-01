@@ -492,6 +492,11 @@ function onf_render_donate_block( $a, $content, $block ) {
 		return onf_block_note( __( 'Donate: this fund is not accepting gifts (tick "Accepting gifts" on the fund).', 'onf-core' ) );
 	}
 
+	// A finished event's own page takes no more gifts (an event picked in the block settings still can).
+	if ( $event && ! $player && ! $fund && ! (int) $a['event'] && ! onf_event_is_open( $event ) ) {
+		return onf_block_note( __( 'Donate: hidden — this event is closed (status Registration open or Fundraising shows it).', 'onf-core' ) );
+	}
+
 	// Events with players raise money through the player pages: point donors there, no event-wide form.
 	if ( $event && ! $player && ! $fund && onf_event_has_players( $event ) ) {
 		if ( 'button' !== $a['mode'] ) {
@@ -554,6 +559,11 @@ function onf_render_progress_block( $a, $content, $block ) {
 		return onf_block_note( __( 'Progress: shows on a player, event, fund or series page — or choose what to total in the block settings.', 'onf-core' ) );
 	}
 	$sum   = onf_sum( $t['filter'] );
+	// A finished event that never took gifts online (e.g. the pre-2015 photo years): no "$0 raised".
+	$events = $t['filter']['event_ids'] ?? array();
+	if ( $sum['total'] <= 0 && 1 === count( (array) $events ) && ! onf_event_is_open( (int) reset( $events ) ) ) {
+		return '';
+	}
 	$goal  = (float) $a['goal'] > 0 ? (float) $a['goal'] : $t['goal'];
 	$label = '' !== trim( $a['label'] ) ? $a['label'] : $t['label'];
 

@@ -91,6 +91,7 @@ function onf_render_migration_page() {
 		}
 		onf_render_old_slug_cleanup();
 		onf_render_ep_id_fill();
+		onf_render_photo_pages_tool();
 		?>
 	</div>
 	<?php
@@ -566,4 +567,146 @@ function onf_render_ep_id_fill() {
 		}
 		echo '</ul>';
 	}
+}
+
+/*
+ * ------------------------------------------------------------------------------------------------
+ * Old "YYYY Photos" pages → past events (Bob, 2026-12-01). Stand-alone (no series), Closed, no totals;
+ * the page's photos become a gallery on the event, the first one its card image; the old address
+ * redirects to the event (Gifts → Settings → Old addresses).
+ * ------------------------------------------------------------------------------------------------
+ */
+
+/**
+ * @return array[] One row per photo page: page, year, title, photos (attachment IDs), event (existing, 0 = none).
+ */
+function onf_photo_pages() {
+	global $wpdb;
+	$rows  = array();
+	$pages = $wpdb->get_results( "SELECT ID, post_title, post_content FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status = 'publish' AND post_title REGEXP '^[[:space:]]*(19|20)[0-9]{2} Photos[[:space:]]*$' ORDER BY post_title" );
+	foreach ( $pages as $page ) {
+		$ids = array();
+		if ( preg_match_all( '/\[gallery[^\]]*\bids="([0-9,\s]+)"/i', $page->post_content, $m ) ) {
+			foreach ( $m[1] as $list ) {
+				$ids = array_merge( $ids, array_map( 'intval', explode( ',', $list ) ) );
+			}
+		}
+		if ( preg_match_all( '/wp-image-(\d+)/', $page->post_content, $m ) ) {
+			$ids = array_merge( $ids, array_map( 'intval', $m[1] ) );
+		}
+		$ids = array_merge( $ids, array_map( 'intval', get_children( array( 'post_parent' => $page->ID, 'post_type' => 'attachment', 'post_mime_type' => 'image', 'fields' => 'ids', 'orderby' => 'menu_order ID', 'order' => 'ASC' ) ) ) );
+		$ids = array_values( array_unique( array_filter( $ids, static fn( $id ) => $id > 0 && wp_attachment_is_image( $id ) ) ) );
+
+		$event = (int) $wpdb->get_var( $wpdb->prepare( "SELECT p.ID FROM {$wpdb->posts} p JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_onf_photo_page' AND m.meta_value = %d WHERE p.post_type = 'onf_event' AND p.post_status <> 'trash' LIMIT 1", $page->ID ) );
+		$rows[] = array(
+			'page'   => (int) $page->ID,
+			'year'   => (int) trim( $page->post_title ),
+			'title'  => trim( $page->post_title ),
+			'photos' => $ids,
+			'event'  => $event,
+		);
+	}
+	return $rows;
+}
+
+/**
+ * Gallery block markup for attachment IDs (what the block editor saves, so it opens without a warning).
+ */
+function onf_gallery_block( array $ids ) {
+	if ( ! $ids ) {
+		return '';
+	}
+	$out = '<!-- wp:gallery {"linkTo":"media","sizeSlug":"large"} -->' . "\n" . '<figure class="wp-block-gallery has-nested-images columns-default is-cropped">';
+	foreach ( $ids as $id ) {
+		$large = wp_get_attachment_image_url( $id, 'large' );
+		$full  = wp_get_attachment_url( $id );
+		$alt   = (string) get_post_meta( $id, '_wp_attachment_image_alt', true );
+		$out  .= "\n" . '<!-- wp:image {"id":' . (int) $id . ',"sizeSlug":"large","linkDestination":"media"} -->' . "\n"
+			. '<figure class="wp-block-image size-large"><a href="' . esc_url( $full ) . '"><img src="' . esc_url( $large ) . '" alt="' . esc_attr( $alt ) . '" class="wp-image-' . (int) $id . '"/></a></figure>' . "\n"
+			. '<!-- /wp:image -->' . "\n";
+	}
+	return $out . '</figure>' . "\n" . '<!-- /wp:gallery -->';
+}
+
+/**
+ * Create (or preview) the photo-year events.
+ *
+ * @return array[] The rows from onf_photo_pages(), with 'event' filled in for created ones.
+ */
+function onf_photo_pages_to_events( bool $commit ) {
+	$rows = onf_photo_pages();
+	if ( ! $commit ) {
+		return $rows;
+	}
+	$saved     = get_option( 'onf_settings', array() ); // Fresh, not onf_settings()' per-request copy.
+	$saved     = is_array( $saved ) ? $saved : array();
+	$redirects = (string) ( $saved['redirects'] ?? '' );
+	$known     = wp_list_pluck( onf_redirect_rules( $redirects ), 'from' );
+	foreach ( $rows as &$row ) {
+		if ( $row['event'] ) {
+			continue;
+		}
+		$event_id = wp_insert_post(
+			array(
+				'post_type'    => 'onf_event',
+				'post_status'  => 'publish',
+				'post_title'   => $row['title'],
+				'post_content' => onf_gallery_block( $row['photos'] ),
+				'post_date'    => sprintf( '%04d-12-31 12:00:00', $row['year'] ),
+				'meta_input'   => array(
+					'status'          => 'closed',
+					'_onf_no_series'  => 1,
+					'_onf_photo_page' => $row['page'],
+				),
+			),
+			true
+		);
+		if ( is_wp_error( $event_id ) ) {
+			continue;
+		}
+		if ( $row['photos'] ) {
+			set_post_thumbnail( $event_id, $row['photos'][0] );
+		}
+		$row['event'] = (int) $event_id;
+		$from         = onf_redirect_path( (string) get_permalink( $row['page'] ) );
+		if ( '' !== $from && ! in_array( $from, $known, true ) ) {
+			$redirects .= ( '' !== trim( $redirects ) ? "\n" : '' ) . '/' . $from . '/ event:' . $row['title'];
+			$known[]    = $from;
+		}
+	}
+	unset( $row );
+	$saved['redirects'] = $redirects;
+	update_option( 'onf_settings', $saved );
+	onf_flush_totals();
+	return $rows;
+}
+
+function onf_render_photo_pages_tool() {
+	$rows   = null;
+	$commit = false;
+	if ( isset( $_POST['onf_photo_mode'] ) && check_admin_referer( 'onf_photo_pages' ) ) {
+		$commit = 'run' === $_POST['onf_photo_mode'];
+		$rows   = onf_photo_pages_to_events( $commit );
+	}
+	echo '<hr><h2>' . esc_html__( 'Turn old photo pages into past events', 'onf-core' ) . '</h2>';
+	echo '<p>' . esc_html__( 'Each published page called "YYYY Photos" (2004 Photos, 2005 Photos …) becomes a published, Closed event with the same name: its photos as a gallery on the event page, the first photo as the card image, in no series and with no totals. Its old address goes to the event (added to Gifts → Settings → Old addresses). The old page itself is not changed. Safe to run again: pages that already have an event are skipped.', 'onf-core' ) . '</p>';
+	echo '<form method="post">';
+	wp_nonce_field( 'onf_photo_pages' );
+	echo '<button class="button" name="onf_photo_mode" value="dry">' . esc_html__( 'Dry run (changes nothing)', 'onf-core' ) . '</button> ';
+	echo '<button class="button button-primary" name="onf_photo_mode" value="run">' . esc_html__( 'Create events', 'onf-core' ) . '</button>';
+	echo '</form>';
+	if ( null === $rows ) {
+		return;
+	}
+	echo '<h3>' . esc_html( $commit ? __( 'Done', 'onf-core' ) : __( 'Dry run — nothing was changed', 'onf-core' ) ) . '</h3>';
+	if ( ! $rows ) {
+		echo '<p>' . esc_html__( 'No published pages called "YYYY Photos" found.', 'onf-core' ) . '</p>';
+		return;
+	}
+	echo '<table class="widefat striped" style="max-width:700px"><thead><tr><th>' . esc_html__( 'Page', 'onf-core' ) . '</th><th>' . esc_html__( 'Photos', 'onf-core' ) . '</th><th>' . esc_html__( 'Event', 'onf-core' ) . '</th></tr></thead><tbody>';
+	foreach ( $rows as $row ) {
+		$event = $row['event'] ? '<a href="' . esc_url( get_edit_post_link( $row['event'] ) ) . '">' . esc_html( get_the_title( $row['event'] ) ) . '</a>' : esc_html__( '(will be created)', 'onf-core' );
+		printf( '<tr><td><a href="%s">%s</a></td><td>%d</td><td>%s</td></tr>', esc_url( get_permalink( $row['page'] ) ), esc_html( $row['title'] ), count( $row['photos'] ), $event ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+	}
+	echo '</tbody></table>';
 }

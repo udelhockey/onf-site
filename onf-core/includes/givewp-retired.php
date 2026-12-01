@@ -19,9 +19,9 @@ defined( 'ABSPATH' ) || exit;
  *
  * @return array[] [ from => normalized path, target => as written ]
  */
-function onf_redirect_rules() {
+function onf_redirect_rules( ?string $text = null ) {
 	$rules = array();
-	foreach ( preg_split( '/\R/', (string) onf_setting( 'redirects' ) ) as $line ) {
+	foreach ( preg_split( '/\R/', null === $text ? (string) onf_setting( 'redirects' ) : $text ) as $line ) {
 		$line = trim( $line );
 		if ( '' === $line || '#' === $line[0] ) {
 			continue;
