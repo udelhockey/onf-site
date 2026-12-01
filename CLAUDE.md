@@ -14,10 +14,10 @@ Read `docs/plan.md` first. It holds every decision, the data model, open items a
 - Staging holds a copy of LIVE Stripe keys inside GiveWP settings (copied from live). Never print or use them. Also never print the `onf_settings` option (it holds the Stripe test keys) — read individual non-secret keys only.
 
 ## Working rules
-- Bob is the human in the loop; he builds player pages and approves anything that goes live. Bob uploads zips and clicks Run buttons on staging; Claude verifies on staging with read-only WPVibe queries.
+- Bob is the human in the loop; he builds player pages and approves anything that goes live. **Staging uploads are Claude's job (Bob, 2026-12-01):** Claude uploads the zips and clicks the tool buttons on staging through Bob's Chrome (Claude in Chrome, Bob's logged-in session; Bob handles any login or security check), then verifies with read-only WPVibe queries. Live stays Bob's click until cutover.
 - Bob is new to git. Commit with clear messages and push to `origin main` when a piece of work is done; explain git steps in plain words.
 - Bump the plugin/theme `Version:` header (and `ONF_CORE_VERSION`) on every change.
-- To install on staging: build the zip from the committed code — `git archive --format=zip --prefix=onf-core/ -o onf-core-X.Y.Z.zip HEAD:onf-core` (zips are git-ignored) — and Bob uploads it in wp-admin (Plugins → Add New → Upload → Replace current with uploaded).
+- To install on staging: build the zip from the committed code — `git archive --format=zip --prefix=onf-core/ -o onf-core-X.Y.Z.zip HEAD:onf-core` (zips are git-ignored) — and upload it in wp-admin through Chrome (Plugins → Add New → Upload → Replace current with uploaded; themes: Appearance → Themes → Add New → Upload).
 - Test before handing over: lint with `docker run --rm -v "$PWD/onf-core":/app -w /app php:8.2-cli php -l <file>`, and smoke-test in a throwaway local WordPress (Docker: mariadb + wordpress:php8.2 + wordpress:cli, plugin mounted read-only; scratchpad has a docker-compose.yml). Test admin pages through the real menu (a submenu under Gifts must be registered at admin_menu priority > 10, after the Gifts menu exists). Render PDFs to PNG and look at them.
 - Brand: navy **#0C2A3B** (brand guide "Deep Net Navy", decided 2026-10-07) primary; accent **Ice Blue #6EC1E4** (decided 2026-10-07, follow the brand guide). See `docs/brand-guide.html`. Madkel logo (report footer): `onf-core/assets/madkel-logo.jpg`.
 - Registration stays on Ninja Forms → Zapier → client's Google Sheet. Don't replace that workflow.
