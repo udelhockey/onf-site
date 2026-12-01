@@ -3,7 +3,7 @@ Theme Name: ONF
 Theme URI: https://opennetfoundation.org
 Author: Madkel
 Description: Block theme for the Open Net Foundation. Colors, type and spacing live in theme.json (brand guide v1.1). Pairs with the ONF Core plugin for players, events, funds and donations.
-Version: 0.1.2
+Version: 0.1.3
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
@@ -122,4 +122,26 @@ main:focus {
 	height: auto;
 	padding: 4%;
 	width: min(100%, 320px);
+}
+
+/* Gallery style "Photo grid" (event photo years): small same-size tiles, 4:3, cropped to fill — four across the
+   content column, two on a phone (about 160–190px), so old low-resolution photos aren't blown up. The full
+   photo opens on click. Empty tracks stay, so one or two photos don't stretch across the row. */
+.wp-block-gallery.is-style-photo-grid.has-nested-images {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
+	gap: var(--wp--preset--spacing--30);
+}
+/* !important: core sizes gallery images by column count, with extra rules for 1–4 images that outrank any selector. */
+.wp-block-gallery.is-style-photo-grid.has-nested-images figure.wp-block-image:not(#individual-image) {
+	width: 100% !important;
+	margin: 0;
+	flex: none;
+}
+.wp-block-gallery.is-style-photo-grid.has-nested-images figure.wp-block-image img {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border-radius: 4px;
 }

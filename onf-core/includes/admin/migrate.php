@@ -616,16 +616,36 @@ function onf_gallery_block( array $ids ) {
 	if ( ! $ids ) {
 		return '';
 	}
-	$out = '<!-- wp:gallery {"linkTo":"media","sizeSlug":"large"} -->' . "\n" . '<figure class="wp-block-gallery has-nested-images columns-default is-cropped">';
+	// Theme style "Photo grid": same-size thumbnails, never stretched; click opens the full photo.
+	$out = '<!-- wp:gallery {"linkTo":"none","sizeSlug":"medium","className":"is-style-photo-grid"} -->' . "\n" . '<figure class="wp-block-gallery has-nested-images columns-default is-cropped is-style-photo-grid">';
 	foreach ( $ids as $id ) {
-		$large = wp_get_attachment_image_url( $id, 'large' );
-		$full  = wp_get_attachment_url( $id );
-		$alt   = (string) get_post_meta( $id, '_wp_attachment_image_alt', true );
-		$out  .= "\n" . '<!-- wp:image {"id":' . (int) $id . ',"sizeSlug":"large","linkDestination":"media"} -->' . "\n"
-			. '<figure class="wp-block-image size-large"><a href="' . esc_url( $full ) . '"><img src="' . esc_url( $large ) . '" alt="' . esc_attr( $alt ) . '" class="wp-image-' . (int) $id . '"/></a></figure>' . "\n"
+		$src  = wp_get_attachment_image_url( $id, 'medium' );
+		$alt  = (string) get_post_meta( $id, '_wp_attachment_image_alt', true );
+		$out .= "\n" . '<!-- wp:image {"lightbox":{"enabled":true},"id":' . (int) $id . ',"sizeSlug":"medium","linkDestination":"none"} -->' . "\n"
+			. '<figure class="wp-block-image size-medium"><img src="' . esc_url( $src ) . '" alt="' . esc_attr( $alt ) . '" class="wp-image-' . (int) $id . '"/></figure>' . "\n"
 			. '<!-- /wp:image -->' . "\n";
 	}
 	return $out . '</figure>' . "\n" . '<!-- /wp:gallery -->';
+}
+
+/**
+ * Photo IDs of an event made by the tool whose content is still just the first-version gallery
+ * (stretched full-width images), so it can be rebuilt as a Photo grid. Null if edited or already new.
+ *
+ * @return int[]|null
+ */
+function onf_photo_event_old_gallery( int $event_id ) {
+	$blocks = array_values( array_filter( parse_blocks( (string) get_post_field( 'post_content', $event_id ) ), static fn( $b ) => ! empty( $b['blockName'] ) ) );
+	if ( 1 !== count( $blocks ) || 'core/gallery' !== $blocks[0]['blockName'] || ! empty( $blocks[0]['attrs']['className'] ) ) {
+		return null;
+	}
+	$ids = array();
+	foreach ( $blocks[0]['innerBlocks'] as $inner ) {
+		if ( 'core/image' === $inner['blockName'] && ! empty( $inner['attrs']['id'] ) ) {
+			$ids[] = (int) $inner['attrs']['id'];
+		}
+	}
+	return $ids ? $ids : null;
 }
 
 /**
@@ -644,6 +664,16 @@ function onf_photo_pages_to_events( bool $commit ) {
 	$known     = wp_list_pluck( onf_redirect_rules( $redirects ), 'from' );
 	foreach ( $rows as &$row ) {
 		if ( $row['event'] ) {
+			$old = onf_photo_event_old_gallery( $row['event'] );
+			if ( $old ) {
+				wp_update_post(
+					array(
+						'ID'           => $row['event'],
+						'post_content' => wp_slash( onf_gallery_block( $old ) ),
+					)
+				);
+				$row['upgraded'] = true;
+			}
 			continue;
 		}
 		$event_id = wp_insert_post(
@@ -651,7 +681,7 @@ function onf_photo_pages_to_events( bool $commit ) {
 				'post_type'    => 'onf_event',
 				'post_status'  => 'publish',
 				'post_title'   => $row['title'],
-				'post_content' => onf_gallery_block( $row['photos'] ),
+				'post_content' => wp_slash( onf_gallery_block( $row['photos'] ) ),
 				'post_date'    => sprintf( '%04d-12-31 12:00:00', $row['year'] ),
 				'meta_input'   => array(
 					'status'          => 'closed',
@@ -689,7 +719,7 @@ function onf_render_photo_pages_tool() {
 		$rows   = onf_photo_pages_to_events( $commit );
 	}
 	echo '<hr><h2>' . esc_html__( 'Turn old photo pages into past events', 'onf-core' ) . '</h2>';
-	echo '<p>' . esc_html__( 'Each published page called "YYYY Photos" (2004 Photos, 2005 Photos …) becomes a published, Closed event with the same name: its photos as a gallery on the event page, the first photo as the card image, in no series and with no totals. Its old address goes to the event (added to Gifts → Settings → Old addresses). The old page itself is not changed. Safe to run again: pages that already have an event are skipped.', 'onf-core' ) . '</p>';
+	echo '<p>' . esc_html__( 'Each published page called "YYYY Photos" (2004 Photos, 2005 Photos …) becomes a published, Closed event with the same name: its photos as a gallery on the event page, the first photo as the card image, in no series and with no totals. Its old address goes to the event (added to Gifts → Settings → Old addresses). The old page itself is not changed. Safe to run again: pages that already have an event are skipped (an event still showing the first version’s stretched photos is switched to the photo grid).', 'onf-core' ) . '</p>';
 	echo '<form method="post">';
 	wp_nonce_field( 'onf_photo_pages' );
 	echo '<button class="button" name="onf_photo_mode" value="dry">' . esc_html__( 'Dry run (changes nothing)', 'onf-core' ) . '</button> ';
@@ -706,6 +736,11 @@ function onf_render_photo_pages_tool() {
 	echo '<table class="widefat striped" style="max-width:700px"><thead><tr><th>' . esc_html__( 'Page', 'onf-core' ) . '</th><th>' . esc_html__( 'Photos', 'onf-core' ) . '</th><th>' . esc_html__( 'Event', 'onf-core' ) . '</th></tr></thead><tbody>';
 	foreach ( $rows as $row ) {
 		$event = $row['event'] ? '<a href="' . esc_url( get_edit_post_link( $row['event'] ) ) . '">' . esc_html( get_the_title( $row['event'] ) ) . '</a>' : esc_html__( '(will be created)', 'onf-core' );
+		if ( ! empty( $row['upgraded'] ) ) {
+			$event .= ' ' . esc_html__( '(switched to the photo grid)', 'onf-core' );
+		} elseif ( $row['event'] && ! $commit && onf_photo_event_old_gallery( $row['event'] ) ) {
+			$event .= ' ' . esc_html__( '(will switch to the photo grid)', 'onf-core' );
+		}
 		printf( '<tr><td><a href="%s">%s</a></td><td>%d</td><td>%s</td></tr>', esc_url( get_permalink( $row['page'] ) ), esc_html( $row['title'] ), count( $row['photos'] ), $event ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 	}
 	echo '</tbody></table>';

@@ -1144,3 +1144,11 @@ function onf_render_series_totals_block( $a, $content, $block ) {
 	$html .= '<td><strong>' . esc_html( onf_display_money( array_sum( $down ) ) ) . '</strong></td></tr></tfoot></table>';
 	return onf_block_wrap( 'onf-series-totals', $html );
 }
+
+// A photo-year event already shows its photos as a grid; its card image isn't repeated large above it.
+add_filter(
+	'render_block_core/post-featured-image',
+	static function ( $html ) {
+		return is_singular( 'onf_event' ) && get_post_meta( get_queried_object_id(), '_onf_photo_page', true ) ? '' : $html;
+	}
+);

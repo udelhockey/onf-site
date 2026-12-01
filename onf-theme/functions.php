@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ONF_THEME_VERSION', '0.1.2' );
+define( 'ONF_THEME_VERSION', '0.1.3' );
 
 add_action(
 	'wp_enqueue_scripts',
@@ -87,3 +87,17 @@ function onf_theme_owns_request() {
 function onf_theme_donate_url() {
 	return function_exists( 'onf_donate_page_url' ) ? onf_donate_page_url() : home_url( '/donation/' );
 }
+
+// Gallery style for photo pages: same-size thumbnails that never stretch; a click opens the full photo.
+add_action(
+	'init',
+	static function () {
+		register_block_style(
+			'core/gallery',
+			array(
+				'name'  => 'photo-grid',
+				'label' => __( 'Photo grid', 'onf-theme' ),
+			)
+		);
+	}
+);
