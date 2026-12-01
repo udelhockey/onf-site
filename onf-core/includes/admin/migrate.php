@@ -35,8 +35,9 @@ function onf_migration_event_names() {
 		'2021chowdercup'              => '2021 Chowder Cup',
 		'2021predraft'                => '2021 Pre-Draft Showcase',
 		'2022adult'                   => '2022 Face-off for Teen Mental Health',
-		'2022predraft-co'             => '2022 Pre-Draft Showcase – College Open',
-		'2022predraft-jra'            => '2022 Pre-Draft Showcase – Junior A',
+		// One event with two teams in different divisions (Bob, 2026-12-01): both categories → one event.
+		'2022predraft-co'             => '2022 Pre-Draft Showcase',
+		'2022predraft-jra'            => '2022 Pre-Draft Showcase',
 		'2022chowder'                 => '2022 Chowder Cup',
 		'infosolutionholiday'         => '2022 Info Solutions Team Holiday Giving Fund',
 		'2023-herb-mitchell-cup'      => '2023 Herb Mitchell Cup',
@@ -137,6 +138,7 @@ function onf_migrate( bool $commit ) {
 	);
 	$names     = onf_migration_event_names();
 	$event_for = array(); // term_id => event post ID (0 in a dry run for events not created yet).
+	$by_name   = array(); // event name => event post ID, so two categories can share one event.
 
 	foreach ( $terms as $term ) {
 		$name = array_key_exists( $term->slug, $names ) ? $names[ $term->slug ] : $term->name;
@@ -149,6 +151,13 @@ function onf_migrate( bool $commit ) {
 		} elseif ( isset( $existing[ $term->term_id ] ) ) {
 			$row['action']                = __( 'already exists', 'onf-core' );
 			$event_for[ $term->term_id ] = (int) $existing[ $term->term_id ]->post_id;
+		} elseif ( isset( $by_name[ $name ] ) ) {
+			// Two categories for one event: the second joins the event the first created.
+			$row['action']                = __( 'joins the event above', 'onf-core' );
+			$event_for[ $term->term_id ] = $by_name[ $name ];
+			if ( $commit && $by_name[ $name ] ) {
+				add_post_meta( $by_name[ $name ], '_onf_givewp_term_id', (int) $term->term_id );
+			}
 		} else {
 			$row['action']                = __( 'create (draft, closed)', 'onf-core' );
 			$event_for[ $term->term_id ] = 0;
@@ -173,6 +182,9 @@ function onf_migrate( bool $commit ) {
 					$event_for[ $term->term_id ] = $event_id;
 				}
 			}
+		}
+		if ( null !== $name && isset( $event_for[ $term->term_id ] ) && ! isset( $by_name[ $name ] ) ) {
+			$by_name[ $name ] = $event_for[ $term->term_id ];
 		}
 		$report['events'][] = $row;
 	}

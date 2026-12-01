@@ -60,6 +60,7 @@ add_action(
 	static function () {
 		add_meta_box( 'onf_event_roster', __( 'Roster & totals', 'onf-core' ), 'onf_render_event_roster_box', 'onf_event', 'normal' );
 		add_meta_box( 'onf_event_player_show', __( 'Show on player pages', 'onf-core' ), 'onf_render_event_player_show_box', 'onf_event', 'side' );
+		add_meta_box( 'onf_event_merge', __( 'Merge events', 'onf-core' ), 'onf_render_event_merge_box', 'onf_event', 'side', 'low' );
 	}
 );
 
@@ -219,3 +220,87 @@ add_action(
 	}
 );
 
+
+/*
+ * Merge events (Bob, 2026-12-01: 2022 Pre-Draft was one event with two teams, the migration made two).
+ * Everything of the other event moves to this one: gifts, roster entries (a player in both keeps one entry,
+ * blanks filled), GiveWP category links; its old address goes here; the other event goes to Trash.
+ */
+function onf_render_event_merge_box( WP_Post $post ) {
+	$others = get_posts(
+		array(
+			'post_type'      => 'onf_event',
+			'post_status'    => array( 'publish', 'draft' ),
+			'posts_per_page' => -1,
+			'exclude'        => array( $post->ID ),
+			'orderby'        => 'title',
+			'order'          => 'ASC',
+		)
+	);
+	echo '<p class="description">' . esc_html__( 'Fold another event into this one: its gifts, players and history move here, its old address comes here, and it goes to Trash.', 'onf-core' ) . '</p>';
+	echo '<select name="onf_merge_from" style="width:100%"><option value="0">' . esc_html__( '— event to merge in —', 'onf-core' ) . '</option>';
+	foreach ( $others as $other ) {
+		printf( '<option value="%d">%s</option>', (int) $other->ID, esc_html( $other->post_title ) );
+	}
+	echo '</select>';
+	wp_nonce_field( 'onf_merge_event_' . $post->ID, 'onf_merge_nonce' );
+	echo '<p class="description">' . esc_html__( 'Happens when you click Update.', 'onf-core' ) . '</p>';
+}
+
+function onf_merge_events( int $keep, int $gone ) {
+	global $wpdb;
+	if ( $keep === $gone || 'onf_event' !== get_post_type( $keep ) || 'onf_event' !== get_post_type( $gone ) ) {
+		return false;
+	}
+	$entries = onf_entries_table();
+	$wpdb->update( onf_gifts_table(), array( 'event_id' => $keep ), array( 'event_id' => $gone ) );
+	foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$entries} WHERE event_id = %d", $gone ) ) as $e ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name.
+		$mine = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$entries} WHERE event_id = %d AND player_id = %d", $keep, $e->player_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( $mine ) {
+			$fill = array();
+			foreach ( array( 'sponsor', 'jersey_size' ) as $col ) {
+				if ( '' === (string) $mine->$col && '' !== (string) $e->$col ) {
+					$fill[ $col ] = $e->$col;
+				}
+			}
+			if ( null === $mine->goal && null !== $e->goal ) {
+				$fill['goal'] = $e->goal;
+			}
+			if ( $fill ) {
+				$wpdb->update( $entries, $fill, array( 'id' => $mine->id ) );
+			}
+			$wpdb->delete( $entries, array( 'id' => $e->id ) );
+		} else {
+			$wpdb->update( $entries, array( 'event_id' => $keep ), array( 'id' => $e->id ) );
+		}
+	}
+	foreach ( get_post_meta( $gone, '_onf_givewp_term_id' ) as $term ) {
+		add_post_meta( $keep, '_onf_givewp_term_id', (int) $term );
+	}
+	if ( 'publish' === get_post_status( $gone ) && function_exists( 'onf_add_redirect' ) ) {
+		$path = onf_redirect_path( (string) get_permalink( $gone ) );
+		if ( '' !== $path ) {
+			onf_add_redirect( '/' . $path . '/', 'event:' . get_the_title( $keep ) );
+		}
+	}
+	update_post_meta( $gone, '_onf_merged_into', $keep );
+	wp_trash_post( $gone );
+	onf_flush_totals();
+	return true;
+}
+
+add_action(
+	'save_post_onf_event',
+	static function ( $post_id ) {
+		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+		$nonce = sanitize_text_field( wp_unslash( $_POST['onf_merge_nonce'] ?? '' ) );
+		$from  = absint( $_POST['onf_merge_from'] ?? 0 );
+		if ( $from && wp_verify_nonce( $nonce, 'onf_merge_event_' . $post_id ) ) {
+			unset( $_POST['onf_merge_from'] ); // Don't run again on the save inside the merge.
+			onf_merge_events( (int) $post_id, $from );
+		}
+	},
+	30
+);

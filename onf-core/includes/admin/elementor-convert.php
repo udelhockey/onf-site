@@ -148,9 +148,10 @@ function onf_render_elementor_page() {
 			<li><?php esc_html_e( 'Convert in place: same address, now blocks.', 'onf-core' ); ?></li>
 			<li><?php esc_html_e( 'Retire: the old address already goes somewhere else (Gifts → Settings → Old addresses); the page becomes a draft.', 'onf-core' ); ?></li>
 		</ul>
+		<p><button type="button" class="button button-primary" id="onf-el-run-selected"><?php esc_html_e( 'Run selected', 'onf-core' ); ?></button> <span class="description"><?php esc_html_e( 'Tick rows, check each row’s choice, then run them all in one go.', 'onf-core' ); ?></span></p>
 		<p id="onf-el-status" role="status"></p>
 		<table class="widefat striped" style="max-width:1200px">
-			<thead><tr><th><?php esc_html_e( 'Page', 'onf-core' ); ?></th><th><?php esc_html_e( 'Now', 'onf-core' ); ?></th><th><?php esc_html_e( 'Do', 'onf-core' ); ?></th></tr></thead>
+			<thead><tr><td class="check-column"><input type="checkbox" id="onf-el-all" aria-label="<?php esc_attr_e( 'Select all', 'onf-core' ); ?>"></td><th><?php esc_html_e( 'Page', 'onf-core' ); ?></th><th><?php esc_html_e( 'Now', 'onf-core' ); ?></th><th><?php esc_html_e( 'Do', 'onf-core' ); ?></th></tr></thead>
 			<tbody>
 			<?php foreach ( $items as $p ) : ?>
 				<?php
@@ -161,6 +162,7 @@ function onf_render_elementor_page() {
 				$title   = ( $p->post_parent ? get_the_title( $p->post_parent ) . ' › ' : '' ) . $p->post_title;
 				?>
 				<tr data-id="<?php echo (int) $p->ID; ?>">
+					<th class="check-column" scope="row"><?php if ( ! $done && 'front' !== $suggest ) : ?><input type="checkbox" class="onf-el-pick" aria-label="<?php echo esc_attr( $title ); ?>"><?php endif; ?></th>
 					<td><strong><a href="<?php echo esc_url( get_permalink( $p ) ); ?>"><?php echo esc_html( $title ); ?></a></strong><br><code>/<?php echo esc_html( onf_elementor_path( $p ) ); ?>/</code> · <?php echo esc_html( get_post_type_object( $p->post_type )->labels->singular_name ); ?></td>
 					<td class="onf-el-now">
 						<?php

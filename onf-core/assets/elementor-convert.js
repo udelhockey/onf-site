@@ -73,7 +73,62 @@
 		return wp.blocks.serialize( keep );
 	};
 
+	// Convert one row with its chosen action. Resolves true on success.
+	const runRow = async ( row ) => {
+		const id = row.dataset.id;
+		const mode = row.querySelector( '.onf-el-mode' );
+		const event = row.querySelector( '.onf-el-event' );
+		let content = '';
+		if ( 'retire' !== mode.value ) {
+			const src = await post( 'onf_el_source', { id, mode: mode.value } );
+			if ( ! src.success ) {
+				throw new Error( src.data || 'Could not read the page.' );
+			}
+			content = await toBlocks( src.data.html );
+		}
+		const res = await post( 'onf_el_save', { id, mode: mode.value, event: event ? event.value : 0, content } );
+		if ( ! res.success ) {
+			throw new Error( res.data || 'Could not save.' );
+		}
+		return true;
+	};
+
 	wp.domReady( () => {
+		const all = document.getElementById( 'onf-el-all' );
+		if ( all ) {
+			all.addEventListener( 'change', () => document.querySelectorAll( '.onf-el-pick' ).forEach( ( c ) => ( c.checked = all.checked ) ) );
+		}
+		const runSelected = document.getElementById( 'onf-el-run-selected' );
+		if ( runSelected ) {
+			runSelected.addEventListener( 'click', async () => {
+				const rows = [ ...document.querySelectorAll( '.onf-el-pick:checked' ) ].map( ( c ) => c.closest( 'tr' ) );
+				if ( ! rows.length ) {
+					status( 'Tick at least one row.' );
+					return;
+				}
+				runSelected.disabled = true;
+				const failed = [];
+				for ( let i = 0; i < rows.length; i++ ) {
+					const title = rows[ i ].querySelector( 'td a' ).textContent;
+					status( 'Working ' + ( i + 1 ) + ' of ' + rows.length + ': ' + title );
+					try {
+						await runRow( rows[ i ] );
+					} catch ( e ) {
+						failed.push( title + ' (' + e.message + ')' );
+					}
+				}
+				window.sessionStorage && sessionStorage.setItem( 'onfElDone', failed.length ? 'Done, except: ' + failed.join( '; ' ) : 'Done: ' + rows.length + ' converted.' );
+				window.location.reload();
+			} );
+		}
+		try {
+			const msg = window.sessionStorage && sessionStorage.getItem( 'onfElDone' );
+			if ( msg ) {
+				status( msg );
+				sessionStorage.removeItem( 'onfElDone' );
+			}
+		} catch ( e ) {}
+
 		document.querySelectorAll( 'tr[data-id]' ).forEach( ( row ) => {
 			const id = row.dataset.id;
 			const go = row.querySelector( '.onf-el-go' );
@@ -90,18 +145,7 @@
 					go.disabled = true;
 					status( 'Working…' );
 					try {
-						let content = '';
-						if ( 'retire' !== mode.value ) {
-							const src = await post( 'onf_el_source', { id, mode: mode.value } );
-							if ( ! src.success ) {
-								throw new Error( src.data || 'Could not read the page.' );
-							}
-							content = await toBlocks( src.data.html );
-						}
-						const res = await post( 'onf_el_save', { id, mode: mode.value, event: event ? event.value : 0, content } );
-						if ( ! res.success ) {
-							throw new Error( res.data || 'Could not save.' );
-						}
+						await runRow( row );
 						status( 'Done.' );
 						window.location.reload();
 					} catch ( e ) {
