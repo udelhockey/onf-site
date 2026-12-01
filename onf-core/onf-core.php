@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       ONF Core
  * Description:       Open Net Foundation site features: players, events, funds, gifts, donors, registration hooks, and admin branding.
- * Version:           0.13.2
+ * Version:           0.14.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            Madkel
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ONF_CORE_VERSION', '0.13.2' );
+define( 'ONF_CORE_VERSION', '0.14.0' );
 define( 'ONF_CORE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ONF_CORE_URL', plugin_dir_url( __FILE__ ) );
 
@@ -43,6 +43,7 @@ if ( is_admin() ) {
 	require_once ONF_CORE_DIR . 'includes/admin/settings.php';
 	require_once ONF_CORE_DIR . 'includes/admin/migrate.php';
 	require_once ONF_CORE_DIR . 'includes/admin/sponsors-page.php';
+	require_once ONF_CORE_DIR . 'includes/admin/elementor-convert.php';
 	require_once ONF_CORE_DIR . 'includes/admin/import.php';
 	require_once ONF_CORE_DIR . 'includes/admin/totals.php';
 	require_once ONF_CORE_DIR . 'includes/admin/report.php';
