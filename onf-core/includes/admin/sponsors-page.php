@@ -26,7 +26,7 @@ function onf_past_sponsors() {
 		array( 'Covation Biomaterials', '2022/09/covation-bio.jpeg', '' ),
 		array( 'Dun & Bradstreet', '2024/11/dnb-scaled.png', 'https://www.dnb.com/' ),
 		array( 'DuHadaway Tool & Die', '2015/10/logo_duhadaway.png', 'https://duhadawaytool.com/' ),
-		array( 'FLC', '2025/05/flcllc-scaled.jpg', 'https://www.flcllc.net/' ),
+		array( 'Forensic Litigation Consultants', '2025/05/flcllc-scaled.jpg', 'https://www.flcllc.net/' ),
 		array( 'Greenhill Car Wash', '2021/11/Greenhill-Carwash-Logo-NEW-1.png', 'https://greenhillcarwash.com/' ),
 		array( 'Hartefeld National', '2016/01/Hartefeld-logo.gif', '' ),
 		array( 'Impex Beverages', '2024/03/impex.png', 'https://impexbev.com/' ),
