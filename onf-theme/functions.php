@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ONF_THEME_VERSION', '0.1.3' );
+define( 'ONF_THEME_VERSION', '0.1.4' );
 
 add_action(
 	'wp_enqueue_scripts',
@@ -97,6 +97,13 @@ add_action(
 			array(
 				'name'  => 'photo-grid',
 				'label' => __( 'Photo grid', 'onf-theme' ),
+			)
+		);
+		register_block_style(
+			'core/gallery',
+			array(
+				'name'  => 'logo-grid',
+				'label' => __( 'Logo grid', 'onf-theme' ),
 			)
 		);
 	}

@@ -112,6 +112,7 @@ Player pages keep working on GiveWP throughout this section. Visitors see no cha
   - Set every finished event to **Closed**.
   - Fix the migrated event names (e.g. 2018Player → 2018 Face-off for Teen Mental Health).
 - [ ] **Tools → ONF Migration → Turn old photo pages into past events:** dry run, then Create events. It turns 2004–2009 Photos into six published, Closed events in no series with no totals, with a photo grid and card image. Their old addresses are added to Old addresses.
+- [ ] **Tools → ONF Migration → Rebuild the Sponsors page**, then **Retire it** (the "Open Net Foundation" stub).
 - [ ] **Funds:** publish **General Donation** with "Accepting gifts" ticked, plus an excerpt and image. Leave the other funds as drafts.
 - [ ] **Rewards / Show on player pages / suggested amounts:** only needed for an event that's open. Set them when the next event is created.
 - [ ] Review Players → From registration (should be empty right after install).
