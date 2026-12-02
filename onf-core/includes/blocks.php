@@ -990,8 +990,8 @@ function onf_render_event_details_block( $a, $content, $block ) {
 		if ( 'registration' === $status && $reg ) {
 			$buttons .= '<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="' . esc_url( $reg ) . '">' . esc_html__( 'Register', 'onf-core' ) . '</a></div>';
 		}
-		if ( onf_event_has_players( $event ) ) {
-			// Donors give on a player's page: send them to the roster.
+		if ( onf_event_is_open( $event ) && onf_event_has_players( $event ) ) {
+			// Donors give on a player's page: send them to the roster. A finished event takes no more gifts.
 			$style    = $buttons ? ' is-style-on-dark' : '';
 			$buttons .= '<div class="wp-block-button' . $style . '"><a class="wp-block-button__link wp-element-button" href="' . esc_url( onf_event_players_url( $event, $post ) ) . '">' . esc_html__( 'Find a player to support', 'onf-core' ) . '</a></div>';
 		} elseif ( onf_event_is_open( $event ) ) {
