@@ -1447,7 +1447,10 @@ function onf_render_event_sponsors_block( $a, $content = '', $block = null ) {
 		return onf_block_note( __( 'Event sponsors: add logos in the event’s Event sponsors box.', 'onf-core' ) );
 	}
 	$label = '' !== trim( (string) ( $a['label'] ?? '' ) ) ? $a['label'] : __( 'Presented by', 'onf-core' );
-	$html  = '<p class="onf-event-sponsors__label">' . esc_html( $label ) . '</p><ul class="onf-event-sponsors__list">';
+	// At most 4 a row, rows as even as they can be: 5 → 3+2, 7 → 4+3.
+	$count = count( $list );
+	$cols  = $count <= 4 ? $count : (int) ceil( $count / ceil( $count / 4 ) );
+	$html  = '<p class="onf-event-sponsors__label">' . esc_html( $label ) . '</p><ul class="onf-event-sponsors__list" style="--onf-cols:' . (int) $cols . '">';
 	foreach ( $list as $s ) {
 		$img = $s['image'] ? wp_get_attachment_image( (int) $s['image'], 'medium', false, array( 'alt' => $s['name'], 'class' => 'onf-event-sponsors__img' ) ) : '<span class="onf-event-sponsors__name">' . esc_html( $s['name'] ) . '</span>';
 		$img = $s['url'] ? '<a href="' . esc_url( $s['url'] ) . '" target="_blank" rel="noopener" title="' . esc_attr( $s['name'] ) . '">' . $img . '</a>' : $img;
