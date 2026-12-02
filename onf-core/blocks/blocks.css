@@ -917,7 +917,7 @@ a.onf-leader__name:hover {
 }
 
 /* Event sponsors: "Presented by" logos in the event header (white tiles, so any logo reads on navy).
-   At most 4 per row; the render sets --onf-cols so rows come out even (5 → 3+2, 6 → 3+3, 7 → 4+3). */
+   At most 3 per row (most events have 2–3); the render sets --onf-cols so rows come out even (4 → 2+2, 5 → 3+2). */
 .onf-event-sponsors {
 	display: flex;
 	flex-direction: column;
@@ -936,16 +936,16 @@ a.onf-leader__name:hover {
 	margin: 0;
 	padding: 0;
 	display: grid;
-	grid-template-columns: repeat(var(--onf-cols, 4), minmax(0, 220px));
-	gap: 14px;
+	grid-template-columns: repeat(var(--onf-cols, 3), minmax(0, 300px));
+	gap: 18px;
 	max-width: 100%;
 }
 .onf-event-sponsors__item {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	height: 96px;
-	padding: 10px 16px;
+	height: 140px;
+	padding: 14px 22px;
 	background: var(--wp--preset--color--white);
 	border-radius: 6px;
 	box-sizing: border-box;
@@ -962,7 +962,7 @@ a.onf-leader__name:hover {
 	height: 100%;
 }
 .onf-event-sponsors__img {
-	max-height: 76px;
+	max-height: 112px;
 	max-width: 100%;
 	width: auto;
 	height: auto;
@@ -974,10 +974,10 @@ a.onf-leader__name:hover {
 		width: 100%;
 	}
 	.onf-event-sponsors__item {
-		height: 80px;
+		height: 100px;
 	}
 	.onf-event-sponsors__img {
-		max-height: 60px;
+		max-height: 76px;
 	}
 }
 .onf-event-sponsors__name {
