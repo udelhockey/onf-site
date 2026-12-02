@@ -109,7 +109,7 @@ function onf_render_event_roster_box( WP_Post $post ) {
 	foreach ( $rows as $i => $row ) {
 		$entry = $row['entry'];
 		printf(
-			'<tr><td><input type="checkbox" class="onf-pick" aria-label="' . esc_attr__( 'Select', 'onf-core' ) . '"></td><td>%d</td><td><a href="%s">%s</a></td><td><input type="text" name="onf_number[%d]" value="%s" placeholder="%s" size="3" maxlength="5" aria-label="%s"></td><td><input type="text" class="onf-team-input" name="onf_team[%d]" value="%s" size="12" maxlength="60" list="onf-teams" aria-label="%s"></td><td><input type="text" name="onf_jersey_size[%d]" value="%s" size="6" maxlength="20" aria-label="%s"></td><td>%s</td><td>%s</td></tr>',
+			'<tr><td><input type="checkbox" class="onf-pick" aria-label="' . esc_attr__( 'Select', 'onf-core' ) . '"></td><td>%d</td><td><a href="%s">%s</a></td><td><input type="text" name="onf_number[%d]" value="%s" placeholder="%s" size="3" maxlength="5" aria-label="%s"></td><td><input type="text" class="onf-team-input" name="onf_team[%d]" value="%s" size="18" style="min-width:12em" maxlength="60" list="onf-teams" aria-label="%s"></td><td><input type="text" name="onf_jersey_size[%d]" value="%s" size="6" maxlength="20" aria-label="%s"></td><td>%s</td><td>%s</td></tr>',
 			(int) $i + 1,
 			esc_url( get_edit_post_link( $entry->player_id ) ),
 			esc_html( $entry->player_name ),
