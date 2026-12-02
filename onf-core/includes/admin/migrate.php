@@ -799,18 +799,145 @@ function onf_render_photo_pages_tool() {
 	echo '</tbody></table>';
 }
 
-function onf_render_fill_teams_tool() {
-	$done = null;
-	if ( isset( $_POST['onf_fill_teams'] ) && check_admin_referer( 'onf_fill_teams' ) ) {
-		$done = onf_fill_teams_from_categories();
+/**
+ * Pages and text that hold an event's old team lists: the event's own content (where old roster pages were
+ * moved) and any page titled "<event> Rosters" (e.g. "2024 Duhadaway Cup Rosters").
+ */
+function onf_event_roster_sources( int $event ) {
+	global $wpdb;
+	$html  = (string) get_post_field( 'post_content', $event );
+	$title = strtolower( get_the_title( $event ) );
+	foreach ( $wpdb->get_results( "SELECT ID, post_title, post_content FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status IN ('publish', 'draft', 'private') AND post_title LIKE '%Roster%'" ) as $page ) {
+		if ( in_array( strtolower( trim( $page->post_title ) ), array( $title . ' rosters', $title . ' roster' ), true ) ) {
+			$html .= "\n" . $page->post_content;
+		}
 	}
-	echo '<hr><h2>' . esc_html__( 'Fill teams from GiveWP categories', 'onf-core' ) . '</h2>';
-	echo '<p>' . esc_html__( 'For an event that had one GiveWP category per team (2022 Pre-Draft Showcase: Junior A and College Open), puts each player on their team in the event’s roster. Only empty teams are filled; safe to run again.', 'onf-core' ) . '</p>';
+	return $html;
+}
+
+/**
+ * Read "Team X" headings and the surnames under them, and match them to the event's players.
+ *
+ * @return array [ assign => player_id => team, unmatched => team => names[] ]
+ */
+function onf_teams_from_text( int $event, string $html ) {
+	$text   = preg_replace( '#<br\s*/?>|</(p|h[1-6]|li|div|td|tr)>#i', "\n", $html );
+	$text   = html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES, 'UTF-8' );
+	$tokens = preg_split( '/\s*\n\s*|\s{2,}|\t+/u', $text, -1, PREG_SPLIT_NO_EMPTY );
+
+	$players = array();
+	foreach ( onf_get_event_entries( $event ) as $e ) {
+		$words     = preg_split( '/\s+/', trim( preg_replace( '/\s+(jr\.?|sr\.?|ii|iii)$/i', '', $e->player_name ) ) );
+		$players[] = array(
+			'id'    => (int) $e->player_id,
+			'full'  => strtolower( $e->player_name ),
+			'last'  => strtolower( end( $words ) ),
+			'first' => strtolower( substr( $words[0], 0, 1 ) ),
+		);
+	}
+	$out  = array(
+		'assign'    => array(),
+		'unmatched' => array(),
+	);
+	$team = '';
+	foreach ( $tokens as $token ) {
+		$token = trim( preg_replace( '/^(team\s+)?captain:\s*/i', '', trim( $token ) ) );
+		if ( '' === $token ) {
+			continue;
+		}
+		if ( preg_match( '/^team\s+[a-z0-9]+(\s[a-z0-9]+)?$/i', $token ) ) {
+			$team = ucwords( strtolower( $token ) );
+			$team = preg_replace_callback( '/\b(usa|us)\b/i', static fn( $m ) => strtoupper( $m[1] ), $team );
+			continue;
+		}
+		if ( '' === $team || preg_match( '/^(goalies?|skaters?|forwards?|defense(men)?|coach(es)?|tbd|captains?)$/i', $token ) ) {
+			continue;
+		}
+		if ( str_word_count( $token ) > 3 || ! preg_match( '/^[\p{L}][\p{L}\.\'’\- ]*$/u', $token ) ) {
+			$team = ''; // Ordinary text: the team list has ended.
+			continue;
+		}
+		$t       = strtolower( rtrim( $token, '.' ) );
+		$initial = '';
+		if ( preg_match( '/^(.+?)\s+([a-z])\.?$/', $t, $m ) ) { // "Ingenito G."
+			$t       = $m[1];
+			$initial = $m[2];
+		}
+		$hits = array_filter( $players, static fn( $p ) => $p['full'] === $t || ( $p['last'] === $t && ( '' === $initial || $p['first'] === $initial ) ) );
+		if ( 1 === count( $hits ) ) {
+			$out['assign'][ reset( $hits )['id'] ] = $team;
+		} else {
+			$out['unmatched'][ $team ][] = $token . ( count( $hits ) > 1 ? ' (' . __( 'more than one player', 'onf-core' ) . ')' : '' );
+		}
+	}
+	return $out;
+}
+
+/**
+ * Fill empty roster teams from old team lists, for every event that has one.
+ *
+ * @return array event title => [ filled => n, unmatched => team => names[] ]
+ */
+function onf_fill_teams_from_rosters() {
+	global $wpdb;
+	$report = array();
+	foreach ( get_posts( array( 'post_type' => 'onf_event', 'post_status' => array( 'publish', 'draft' ), 'posts_per_page' => -1, 'fields' => 'ids' ) ) as $event ) {
+		$html = onf_event_roster_sources( (int) $event );
+		if ( ! preg_match( '/team\s+[a-z0-9]+/i', $html ) ) {
+			continue;
+		}
+		$found = onf_teams_from_text( (int) $event, $html );
+		if ( ! $found['assign'] && ! $found['unmatched'] ) {
+			continue;
+		}
+		$filled = 0;
+		foreach ( $found['assign'] as $player => $team ) {
+			$filled += (int) $wpdb->query( $wpdb->prepare( 'UPDATE ' . onf_entries_table() . " SET team = %s WHERE event_id = %d AND player_id = %d AND team = ''", $team, $event, $player ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+		$report[ get_the_title( $event ) ] = array(
+			'filled'    => $filled,
+			'unmatched' => $found['unmatched'],
+		);
+	}
+	return $report;
+}
+
+function onf_render_fill_teams_tool() {
+	$done   = null;
+	$report = null;
+	if ( isset( $_POST['onf_fill_teams'] ) && check_admin_referer( 'onf_fill_teams' ) ) {
+		if ( 'rosters' === sanitize_key( wp_unslash( $_POST['onf_fill_teams'] ) ) ) {
+			$report = onf_fill_teams_from_rosters();
+		} else {
+			$done = onf_fill_teams_from_categories();
+		}
+	}
+	echo '<hr><h2>' . esc_html__( 'Fill teams', 'onf-core' ) . '</h2>';
+	echo '<p>' . esc_html__( 'Puts players on their team in each event’s roster (the Team column), so the roster table shows one table per team. Only empty teams are filled; safe to run again.', 'onf-core' ) . '</p>';
+	echo '<ul style="list-style:disc;margin-left:20px"><li>' . esc_html__( 'From old roster lists: internal events (Team USA vs Team Canada …) — reads the “Team …” lists on the event page and on pages called “<event> Rosters”, and matches the names to the event’s players.', 'onf-core' ) . '</li>';
+	echo '<li>' . esc_html__( 'From GiveWP categories: an event that had one category per team (2022 Pre-Draft Showcase: Junior A and College Open).', 'onf-core' ) . '</li></ul>';
 	if ( null !== $done ) {
 		/* translators: %d: number of players */
 		echo '<div class="notice notice-success inline"><p>' . esc_html( sprintf( __( '%d players given a team.', 'onf-core' ), $done ) ) . '</p></div>';
 	}
+	if ( null !== $report ) {
+		echo '<div class="notice notice-success inline">';
+		if ( ! $report ) {
+			echo '<p>' . esc_html__( 'No old team lists found.', 'onf-core' ) . '</p>';
+		}
+		foreach ( $report as $title => $r ) {
+			/* translators: 1: event, 2: number of players */
+			echo '<p><strong>' . esc_html( $title ) . '</strong>: ' . esc_html( sprintf( _n( '%d player given a team', '%d players given a team', $r['filled'], 'onf-core' ), $r['filled'] ) );
+			foreach ( $r['unmatched'] as $team => $names ) {
+				/* translators: 1: team, 2: names */
+				echo '<br>' . esc_html( sprintf( __( 'Not matched on %1$s: %2$s', 'onf-core' ), $team, implode( ', ', $names ) ) );
+			}
+			echo '</p>';
+		}
+		echo '</div>';
+	}
 	echo '<form method="post">';
 	wp_nonce_field( 'onf_fill_teams' );
-	echo '<button class="button" name="onf_fill_teams" value="1">' . esc_html__( 'Fill teams', 'onf-core' ) . '</button></form>';
+	echo '<button class="button" name="onf_fill_teams" value="rosters">' . esc_html__( 'Fill teams from old roster lists', 'onf-core' ) . '</button> ';
+	echo '<button class="button" name="onf_fill_teams" value="categories">' . esc_html__( 'Fill teams from GiveWP categories', 'onf-core' ) . '</button></form>';
 }

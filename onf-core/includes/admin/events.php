@@ -102,13 +102,14 @@ function onf_render_event_roster_box( WP_Post $post ) {
 		esc_html__( 'Name, email, phone, position, number, team, jersey size, sponsor, goal, raised.', 'onf-core' )
 	);
 	wp_nonce_field( 'onf_save_roster_' . $post->ID, 'onf_roster_nonce' );
+	echo '<p class="onf-bulk-team"><input type="text" id="onf-bulk-team" list="onf-teams" placeholder="' . esc_attr__( 'Team name', 'onf-core' ) . '" size="16"> <button type="button" class="button" id="onf-bulk-team-set">' . esc_html__( 'Set team for selected', 'onf-core' ) . '</button> <span class="description">' . esc_html__( 'Tick players, type a team, set it, then Update.', 'onf-core' ) . '</span></p>';
 	echo '<table class="widefat striped"><thead><tr>';
-	echo '<th>#</th><th>' . esc_html__( 'Player', 'onf-core' ) . '</th><th>' . esc_html__( 'Team', 'onf-core' ) . '</th><th>' . esc_html__( 'Jersey size', 'onf-core' ) . '</th><th>' . esc_html__( 'Goal', 'onf-core' ) . '</th><th>' . esc_html__( 'Raised', 'onf-core' ) . '</th>';
+	echo '<th><input type="checkbox" id="onf-pick-all" aria-label="' . esc_attr__( 'Select all', 'onf-core' ) . '"></th><th>#</th><th>' . esc_html__( 'Player', 'onf-core' ) . '</th><th>' . esc_html__( 'Team', 'onf-core' ) . '</th><th>' . esc_html__( 'Jersey size', 'onf-core' ) . '</th><th>' . esc_html__( 'Goal', 'onf-core' ) . '</th><th>' . esc_html__( 'Raised', 'onf-core' ) . '</th>';
 	echo '</tr></thead><tbody>';
 	foreach ( $rows as $i => $row ) {
 		$entry = $row['entry'];
 		printf(
-			'<tr><td>%d</td><td><a href="%s">%s</a></td><td><input type="text" name="onf_team[%d]" value="%s" size="12" maxlength="60" list="onf-teams" aria-label="%s"></td><td><input type="text" name="onf_jersey_size[%d]" value="%s" size="6" maxlength="20" aria-label="%s"></td><td>%s</td><td>%s</td></tr>',
+			'<tr><td><input type="checkbox" class="onf-pick" aria-label="' . esc_attr__( 'Select', 'onf-core' ) . '"></td><td>%d</td><td><a href="%s">%s</a></td><td><input type="text" class="onf-team-input" name="onf_team[%d]" value="%s" size="12" maxlength="60" list="onf-teams" aria-label="%s"></td><td><input type="text" name="onf_jersey_size[%d]" value="%s" size="6" maxlength="20" aria-label="%s"></td><td>%s</td><td>%s</td></tr>',
 			(int) $i + 1,
 			esc_url( get_edit_post_link( $entry->player_id ) ),
 			esc_html( $entry->player_name ),
@@ -130,7 +131,30 @@ function onf_render_event_roster_box( WP_Post $post ) {
 	foreach ( array_unique( array_merge( $teams, array( 'Team USA', 'Team Canada' ) ) ) as $t ) {
 		echo '<option value="' . esc_attr( $t ) . '">';
 	}
-	echo '</datalist><p class="description">' . esc_html__( 'Team: optional. When players have teams, the event page’s roster groups them (e.g. Team USA / Team Canada, Junior A / College Open).', 'onf-core' ) . '</p>';
+	echo '</datalist>';
+	?>
+	<script>
+	( function () {
+		var all = document.getElementById( 'onf-pick-all' ), set = document.getElementById( 'onf-bulk-team-set' );
+		if ( all ) {
+			all.addEventListener( 'change', function () {
+				document.querySelectorAll( '.onf-pick' ).forEach( function ( c ) { c.checked = all.checked; } );
+			} );
+		}
+		if ( set ) {
+			set.addEventListener( 'click', function () {
+				var team = document.getElementById( 'onf-bulk-team' ).value;
+				document.querySelectorAll( '.onf-pick:checked' ).forEach( function ( c ) {
+					c.closest( 'tr' ).querySelector( '.onf-team-input' ).value = team;
+					c.checked = false;
+				} );
+				if ( all ) { all.checked = false; }
+			} );
+		}
+	}() );
+	</script>
+	<?php
+	echo '<p class="description">' . esc_html__( 'Team: optional. When players have teams, the event page’s roster groups them (e.g. Team USA / Team Canada, Junior A / College Open).', 'onf-core' ) . '</p>';
 }
 
 /**
