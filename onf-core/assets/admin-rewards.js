@@ -10,7 +10,7 @@ jQuery( function ( $ ) {
 			var img = frame.state().get( 'selection' ).first().toJSON();
 			var src = ( img.sizes && img.sizes.thumbnail ? img.sizes.thumbnail.url : img.url );
 			cell.find( 'input[type=hidden]' ).val( img.id );
-			cell.find( '.onf-reward-thumb' ).empty().append( $( '<img width="40" height="40" alt="">' ).attr( 'src', src ) );
+			cell.find( '.onf-reward-thumb' ).empty().append( $( '<img width="40" height="40" alt="">' ).attr( 'src', src ).css( cell.closest( '#onf_event_sponsors' ).length ? { display: 'block', width: 'auto', maxWidth: '180px', marginBottom: '4px' } : {} ) );
 			cell.find( '.onf-reward-clear' ).prop( 'hidden', false );
 		} );
 		frame.open();

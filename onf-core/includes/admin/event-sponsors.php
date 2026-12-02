@@ -24,9 +24,9 @@ function onf_render_event_sponsors_box( WP_Post $post ) {
 	echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Logo', 'onf-core' ) . '</th><th>' . esc_html__( 'Name', 'onf-core' ) . '</th><th>' . esc_html__( 'Website', 'onf-core' ) . '</th><th>' . esc_html__( 'Dark', 'onf-core' ) . '</th><th><span class="screen-reader-text">' . esc_html__( 'Order and remove', 'onf-core' ) . '</span></th></tr></thead><tbody>';
 	for ( $i = 0; $i < ONF_SPONSOR_ROWS; $i++ ) {
 		$s     = $sponsors[ $i ] ?? array( 'image' => 0, 'name' => '', 'url' => '', 'dark' => 0 );
-		$thumb = $s['image'] ? wp_get_attachment_image( $s['image'], array( 80, 40 ), false, array( 'style' => 'max-height:40px;width:auto' ) ) : '';
+		$thumb = $s['image'] ? wp_get_attachment_image( $s['image'], array( 80, 40 ), false, array( 'style' => 'display:block;max-height:40px;max-width:180px;width:auto;margin-bottom:4px' ) ) : '';
 		printf(
-			'<tr><td class="onf-reward-image" style="white-space:nowrap"><input type="hidden" name="onf_sponsors[%1$d][image]" value="%2$d"><span class="onf-reward-thumb">%3$s</span> <button type="button" class="button onf-reward-pick">%4$s</button> <button type="button" class="button-link onf-reward-clear"%5$s>%6$s</button></td>'
+			'<tr><td class="onf-reward-image" style="width:190px"><input type="hidden" name="onf_sponsors[%1$d][image]" value="%2$d"><span class="onf-reward-thumb">%3$s</span> <button type="button" class="button onf-reward-pick">%4$s</button> <button type="button" class="button-link onf-reward-clear"%5$s>%6$s</button></td>'
 			. '<td><input type="text" name="onf_sponsors[%1$d][name]" value="%7$s" class="regular-text" aria-label="%8$s"></td>'
 			. '<td><input type="url" name="onf_sponsors[%1$d][url]" value="%9$s" class="regular-text" placeholder="https://" aria-label="%10$s"></td>'
 			. '<td><input type="checkbox" name="onf_sponsors[%1$d][dark]" value="1"%11$s aria-label="%12$s"></td>'
