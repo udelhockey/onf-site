@@ -104,15 +104,20 @@ function onf_render_event_roster_box( WP_Post $post ) {
 	wp_nonce_field( 'onf_save_roster_' . $post->ID, 'onf_roster_nonce' );
 	echo '<p class="onf-bulk-team"><input type="text" id="onf-bulk-team" list="onf-teams" placeholder="' . esc_attr__( 'Team name', 'onf-core' ) . '" size="16"> <button type="button" class="button" id="onf-bulk-team-set">' . esc_html__( 'Set team for selected', 'onf-core' ) . '</button> <span class="description">' . esc_html__( 'Tick players, type a team, set it, then Update.', 'onf-core' ) . '</span></p>';
 	echo '<table class="widefat striped"><thead><tr>';
-	echo '<th><input type="checkbox" id="onf-pick-all" aria-label="' . esc_attr__( 'Select all', 'onf-core' ) . '"></th><th>#</th><th>' . esc_html__( 'Player', 'onf-core' ) . '</th><th>' . esc_html__( 'Team', 'onf-core' ) . '</th><th>' . esc_html__( 'Jersey size', 'onf-core' ) . '</th><th>' . esc_html__( 'Goal', 'onf-core' ) . '</th><th>' . esc_html__( 'Raised', 'onf-core' ) . '</th>';
+	echo '<th><input type="checkbox" id="onf-pick-all" aria-label="' . esc_attr__( 'Select all', 'onf-core' ) . '"></th><th>' . esc_html__( 'Place', 'onf-core' ) . '</th><th>' . esc_html__( 'Player', 'onf-core' ) . '</th><th>#</th><th>' . esc_html__( 'Team', 'onf-core' ) . '</th><th>' . esc_html__( 'Jersey size', 'onf-core' ) . '</th><th>' . esc_html__( 'Goal', 'onf-core' ) . '</th><th>' . esc_html__( 'Raised', 'onf-core' ) . '</th>';
 	echo '</tr></thead><tbody>';
 	foreach ( $rows as $i => $row ) {
 		$entry = $row['entry'];
 		printf(
-			'<tr><td><input type="checkbox" class="onf-pick" aria-label="' . esc_attr__( 'Select', 'onf-core' ) . '"></td><td>%d</td><td><a href="%s">%s</a></td><td><input type="text" class="onf-team-input" name="onf_team[%d]" value="%s" size="12" maxlength="60" list="onf-teams" aria-label="%s"></td><td><input type="text" name="onf_jersey_size[%d]" value="%s" size="6" maxlength="20" aria-label="%s"></td><td>%s</td><td>%s</td></tr>',
+			'<tr><td><input type="checkbox" class="onf-pick" aria-label="' . esc_attr__( 'Select', 'onf-core' ) . '"></td><td>%d</td><td><a href="%s">%s</a></td><td><input type="text" name="onf_number[%d]" value="%s" placeholder="%s" size="3" maxlength="5" aria-label="%s"></td><td><input type="text" class="onf-team-input" name="onf_team[%d]" value="%s" size="12" maxlength="60" list="onf-teams" aria-label="%s"></td><td><input type="text" name="onf_jersey_size[%d]" value="%s" size="6" maxlength="20" aria-label="%s"></td><td>%s</td><td>%s</td></tr>',
 			(int) $i + 1,
 			esc_url( get_edit_post_link( $entry->player_id ) ),
 			esc_html( $entry->player_name ),
+			(int) $entry->player_id,
+			esc_attr( $entry->number ?? '' ),
+			esc_attr( ltrim( (string) get_post_meta( $entry->player_id, 'jersey', true ), '#' ) ),
+			/* translators: %s: player name */
+			esc_attr( sprintf( __( 'Jersey number for %s at this event', 'onf-core' ), $entry->player_name ) ),
 			(int) $entry->player_id,
 			esc_attr( $entry->team ?? '' ),
 			/* translators: %s: player name */
@@ -154,7 +159,7 @@ function onf_render_event_roster_box( WP_Post $post ) {
 	}() );
 	</script>
 	<?php
-	echo '<p class="description">' . esc_html__( 'Team: optional. When players have teams, the event page’s roster groups them (e.g. Team USA / Team Canada, Junior A / College Open).', 'onf-core' ) . '</p>';
+	echo '<p class="description">' . esc_html__( '#: the jersey number at this event (empty = the number on the player’s page, shown greyed). Team: optional; when players have teams, the event page’s roster shows one table per team (Team USA / Team Canada …). Click Update to save.', 'onf-core' ) . '</p>';
 }
 
 /**
@@ -208,6 +213,9 @@ add_action(
 		}
 		$roster_nonce = sanitize_text_field( wp_unslash( $_POST['onf_roster_nonce'] ?? '' ) );
 		if ( wp_verify_nonce( $roster_nonce, 'onf_save_roster_' . $post_id ) ) {
+			foreach ( (array) wp_unslash( $_POST['onf_number'] ?? array() ) as $player_id => $number ) {
+				onf_update_entry( (int) $player_id, $post_id, array( 'number' => (string) $number ) );
+			}
 			foreach ( (array) wp_unslash( $_POST['onf_team'] ?? array() ) as $player_id => $team ) {
 				onf_update_entry( (int) $player_id, $post_id, array( 'team' => (string) $team ) );
 			}
@@ -243,7 +251,7 @@ add_action(
 				get_post_meta( $p, 'email', true ),
 				get_post_meta( $p, 'phone', true ),
 				$positions[ get_post_meta( $p, 'position', true ) ] ?? '',
-				get_post_meta( $p, 'jersey', true ),
+				onf_entry_number( $p, $event ),
 				$entry->team ?? '',
 				$entry->jersey_size ?? '',
 				'' !== (string) $entry->sponsor ? $entry->sponsor : get_post_meta( $p, 'sponsor', true ),
@@ -304,7 +312,7 @@ function onf_merge_events( int $keep, int $gone ) {
 		$mine = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$entries} WHERE event_id = %d AND player_id = %d", $keep, $e->player_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( $mine ) {
 			$fill = array();
-			foreach ( array( 'sponsor', 'jersey_size', 'team' ) as $col ) {
+			foreach ( array( 'sponsor', 'jersey_size', 'team', 'number' ) as $col ) {
 				if ( '' === (string) $mine->$col && '' !== (string) $e->$col ) {
 					$fill[ $col ] = $e->$col;
 				}

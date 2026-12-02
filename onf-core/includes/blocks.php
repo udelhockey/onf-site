@@ -860,7 +860,7 @@ function onf_render_player_profile_block( $a, $content, $block ) {
 		case 'photo':
 			$img = get_the_post_thumbnail( $player, 'large', array( 'class' => 'onf-player-photo__img' ) );
 			if ( ! $img ) {
-				$num = $meta( 'jersey' );
+				$num = onf_entry_number( $player, onf_player_focus_event( $player ) );
 				$img = '<div class="onf-player-photo__placeholder" role="img" aria-label="' . esc_attr( get_the_title( $player ) ) . '">'
 					. '<span>' . esc_html( '' !== $num ? '#' . $num : mb_substr( get_the_title( $player ), 0, 1 ) ) . '</span></div>';
 			}
@@ -868,8 +868,9 @@ function onf_render_player_profile_block( $a, $content, $block ) {
 
 		case 'eyebrow':
 			$bits = array();
-			if ( '' !== $meta( 'jersey' ) && onf_player_shows( $player, 'number' ) ) {
-				$bits[] = '#' . ltrim( $meta( 'jersey' ), '#' );
+			$num = onf_entry_number( $player, onf_player_focus_event( $player ) );
+			if ( '' !== $num && onf_player_shows( $player, 'number' ) ) {
+				$bits[] = '#' . $num;
 			}
 			if ( '' !== $meta( 'position' ) && onf_player_shows( $player, 'position' ) ) {
 				$bits[] = $opts['position'][2][ $meta( 'position' ) ] ?? ucfirst( $meta( 'position' ) );
@@ -1271,7 +1272,7 @@ function onf_roster_data( int $event ) {
 		$rows[] = array(
 			'id'          => $id,
 			'team_group'  => trim( (string) ( $entry->team ?? '' ) ),
-			'number'      => $shows( 'number' ) ? $m( 'jersey' ) : '',
+			'number'      => $shows( 'number' ) ? ( '' !== trim( (string) ( $entry->number ?? '' ) ) ? trim( $entry->number ) : ltrim( $m( 'jersey' ), '#' ) ) : '',
 			'name'        => $entry->player_name,
 			'position'    => $shows( 'position' ) ? ( $positions[ $m( 'position' ) ] ?? '' ) : '',
 			'shot'        => $shows( 'shot' ) ? strtoupper( substr( $m( 'shot' ), 0, 1 ) ) : '',

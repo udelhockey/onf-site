@@ -7,7 +7,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const ONF_CORE_DB_VERSION = '5'; // 4: entries.jersey_size. 5: entries.team.
+const ONF_CORE_DB_VERSION = '6'; // 4: entries.jersey_size. 5: entries.team. 6: entries.number.
 
 function onf_core_activate() {
 	onf_core_install_tables();
@@ -61,6 +61,7 @@ function onf_core_install_tables() {
 			sponsor varchar(191) NOT NULL DEFAULT '',
 			jersey_size varchar(20) NOT NULL DEFAULT '',
 			team varchar(60) NOT NULL DEFAULT '',
+			number varchar(5) NOT NULL DEFAULT '',
 			status varchar(20) NOT NULL DEFAULT 'active',
 			created_at datetime NOT NULL,
 			PRIMARY KEY  (id),

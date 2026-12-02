@@ -38,6 +38,7 @@ function onf_add_entry( int $player_id, int $event_id, array $args = array() ) {
 			'sponsor'     => sanitize_text_field( $args['sponsor'] ?? '' ),
 			'jersey_size' => sanitize_text_field( $args['jersey_size'] ?? '' ),
 			'team'        => substr( sanitize_text_field( $args['team'] ?? '' ), 0, 60 ),
+			'number'      => substr( ltrim( sanitize_text_field( $args['number'] ?? '' ), '#' ), 0, 5 ),
 			'status'     => $args['status'] ?? 'active',
 			'created_at' => current_time( 'mysql' ),
 		)
@@ -80,6 +81,9 @@ function onf_update_entry( int $player_id, int $event_id, array $data ) {
 	}
 	if ( isset( $data['jersey_size'] ) ) {
 		$row['jersey_size'] = substr( sanitize_text_field( $data['jersey_size'] ), 0, 20 );
+	}
+	if ( isset( $data['number'] ) ) {
+		$row['number'] = substr( ltrim( trim( sanitize_text_field( $data['number'] ) ), '#' ), 0, 5 );
 	}
 	if ( isset( $data['team'] ) ) {
 		$row['team'] = substr( sanitize_text_field( $data['team'] ), 0, 60 );
@@ -210,4 +214,18 @@ function onf_merge_players( int $from_id, int $into_id ) {
 	onf_flush_totals();
 	do_action( 'onf_players_merged', $from_id, $into_id );
 	return true;
+}
+
+/**
+ * A player's jersey number for an event: the number set on the event's roster, else the player's own.
+ */
+function onf_entry_number( int $player_id, int $event_id = 0 ) {
+	global $wpdb;
+	if ( $event_id ) {
+		$n = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT number FROM ' . onf_entries_table() . ' WHERE player_id = %d AND event_id = %d', $player_id, $event_id ) );
+		if ( '' !== trim( $n ) ) {
+			return trim( $n );
+		}
+	}
+	return ltrim( trim( (string) get_post_meta( $player_id, 'jersey', true ) ), '#' );
 }
