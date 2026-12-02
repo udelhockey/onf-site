@@ -306,32 +306,10 @@ function onf_query_events( array $statuses, int $series = 0 ) {
 
 /**
  * A logo rather than a photo: PNG, SVG, GIF or WebP (logos have see-through backgrounds); JPEGs are photos.
- * Logos are shown whole on a light tile; photos fill their frame.
+ * Logos are shown whole; photos fill their frame.
  */
 function onf_is_logo_image( int $attachment ) {
 	return ! in_array( get_post_mime_type( $attachment ), array( 'image/jpeg', 'image/jpg' ), true );
-}
-
-/**
- * The picture behind a player's header for their event: the event's own "Player page background",
- * else its series' background, else the event's featured image. 0 when there's none.
- */
-function onf_player_backdrop_image( int $event ) {
-	if ( ! $event ) {
-		return 0;
-	}
-	$own = (int) get_post_meta( $event, '_onf_player_bg', true );
-	if ( $own && wp_attachment_is_image( $own ) ) {
-		return $own;
-	}
-	$terms = get_the_terms( $event, 'onf_series' );
-	if ( $terms && ! is_wp_error( $terms ) ) {
-		$series = (int) get_term_meta( $terms[0]->term_id, 'onf_player_bg', true );
-		if ( $series && wp_attachment_is_image( $series ) ) {
-			return $series;
-		}
-	}
-	return (int) get_post_thumbnail_id( $event );
 }
 
 /**
@@ -898,23 +876,12 @@ function onf_render_player_profile_block( $a, $content, $block ) {
 
 	switch ( $a['part'] ) {
 		case 'backdrop':
-			// Header background (Bob, 2026-12-02): a dim event picture plus a big faded copy of the player's logo.
-			$photo = onf_player_backdrop_image( onf_player_focus_event( $player ) );
-			$mark  = (int) get_post_thumbnail_id( $player );
-			$mark  = $mark && onf_is_logo_image( $mark ) ? $mark : 0;
-			$vars  = array();
-			if ( $photo ) {
-				$vars[] = '--onf-backdrop:url("' . esc_url( (string) wp_get_attachment_image_url( $photo, 'full' ) ) . '")';
-			}
-			if ( $mark ) {
-				$vars[] = '--onf-watermark:url("' . esc_url( (string) wp_get_attachment_image_url( $mark, 'large' ) ) . '")';
-			}
-			if ( ! $vars ) {
+			// Header background (Bob, 2026-12-02): a big faded copy of the player's logo, like the old design.
+			$mark = (int) get_post_thumbnail_id( $player );
+			if ( ! $mark || ! onf_is_logo_image( $mark ) ) {
 				return '';
 			}
-			return '<div class="onf-player-backdrop" aria-hidden="true" style="' . esc_attr( implode( ';', $vars ) ) . '">'
-				. ( $photo ? '<span class="onf-player-backdrop__photo"></span>' : '' )
-				. ( $mark ? '<span class="onf-player-backdrop__mark"></span>' : '' ) . '</div>';
+			return '<div class="onf-player-backdrop" aria-hidden="true" style="' . esc_attr( '--onf-watermark:url("' . esc_url( (string) wp_get_attachment_image_url( $mark, 'large' ) ) . '")' ) . '"><span class="onf-player-backdrop__mark"></span></div>';
 
 		case 'photo':
 			$thumb = (int) get_post_thumbnail_id( $player );

@@ -337,7 +337,7 @@
 		edit: edit( function ( props ) {
 			return panel( __( 'Player profile', 'onf-core' ), [
 				select( props, 'part', __( 'Part', 'onf-core' ), [
-					{ value: 'backdrop', label: __( 'Header background (event picture + faded logo)', 'onf-core' ) },
+					{ value: 'backdrop', label: __( 'Header background (faded logo)', 'onf-core' ) },
 					{ value: 'photo', label: __( 'Photo', 'onf-core' ) },
 					{ value: 'eyebrow', label: __( 'Number · position · current event', 'onf-core' ) },
 					{ value: 'facts', label: __( 'Facts (shoots, hometown, size, teams, sponsor)', 'onf-core' ) },

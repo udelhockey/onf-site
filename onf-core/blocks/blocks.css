@@ -468,18 +468,15 @@ a.onf-leader__name:hover {
 	object-fit: cover;
 	width: 100%;
 }
-/* Logos (PNG/SVG) are shown whole, never cropped, on a light tile so dark logos read on navy. */
+/* Logos (PNG/SVG) are shown whole, never cropped. */
 .onf-player-photo__img.is-logo {
 	aspect-ratio: 1;
-	background: rgb(255 255 255 / 0.94);
-	box-shadow: 0 18px 40px rgb(0 0 0 / 0.35);
-	box-sizing: border-box;
+	border-radius: 0;
 	max-width: 22rem;
 	object-fit: contain;
-	padding: 12%;
 }
 
-/* Player header background: dim event picture (navy duotone) + a big faded copy of the logo, like the old design. */
+/* Player header background: a big faded copy of the logo, like the old design. */
 .onf-player-hero {
 	isolation: isolate;
 	overflow: hidden;
@@ -492,20 +489,6 @@ a.onf-leader__name:hover {
 	pointer-events: none;
 	position: absolute;
 	z-index: -1;
-}
-.onf-player-backdrop__photo {
-	background: var(--onf-backdrop) center / cover no-repeat;
-	inset: 0;
-	mix-blend-mode: luminosity;
-	opacity: 0.32;
-	position: absolute;
-}
-/* Keeps the text side calm: navy from the left, fading to show the picture on the right. */
-.onf-player-backdrop::after {
-	background: linear-gradient(90deg, var(--wp--preset--color--navy, #0c2a3b) 0%, rgb(12 42 59 / 0.75) 45%, rgb(12 42 59 / 0.2) 100%);
-	content: "";
-	inset: 0;
-	position: absolute;
 }
 .onf-player-backdrop__mark {
 	aspect-ratio: 1;
