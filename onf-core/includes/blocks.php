@@ -886,7 +886,8 @@ function onf_render_player_profile_block( $a, $content, $block ) {
 
 		case 'sponsor':
 			// "Sponsored by" card above Supporters (Bob, 2026-12-02): the sponsor's logo, linked to their website.
-			$s = onf_player_shows( $player, 'sponsor' ) ? onf_player_sponsor( $player ) : null;
+			// Always shown for a sponsored player (not one of the "show on player pages" items).
+			$s = onf_player_sponsor( $player );
 			if ( ! $s ) {
 				return '';
 			}

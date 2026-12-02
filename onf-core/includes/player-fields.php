@@ -26,7 +26,6 @@ function onf_player_display_items() {
 		'current_team'      => __( 'Current team', 'onf-core' ),
 		'last_team'         => __( 'Last team', 'onf-core' ),
 		'favorite_nhl_team' => __( 'Favorite NHL team', 'onf-core' ),
-		'sponsor'           => __( 'Sponsor', 'onf-core' ),
 		'stats'             => __( 'EliteProspects stats', 'onf-core' ),
 	);
 }
