@@ -305,6 +305,36 @@ function onf_query_events( array $statuses, int $series = 0 ) {
 }
 
 /**
+ * A logo rather than a photo: PNG, SVG, GIF or WebP (logos have see-through backgrounds); JPEGs are photos.
+ * Logos are shown whole on a light tile; photos fill their frame.
+ */
+function onf_is_logo_image( int $attachment ) {
+	return ! in_array( get_post_mime_type( $attachment ), array( 'image/jpeg', 'image/jpg' ), true );
+}
+
+/**
+ * The picture behind a player's header for their event: the event's own "Player page background",
+ * else its series' background, else the event's featured image. 0 when there's none.
+ */
+function onf_player_backdrop_image( int $event ) {
+	if ( ! $event ) {
+		return 0;
+	}
+	$own = (int) get_post_meta( $event, '_onf_player_bg', true );
+	if ( $own && wp_attachment_is_image( $own ) ) {
+		return $own;
+	}
+	$terms = get_the_terms( $event, 'onf_series' );
+	if ( $terms && ! is_wp_error( $terms ) ) {
+		$series = (int) get_term_meta( $terms[0]->term_id, 'onf_player_bg', true );
+		if ( $series && wp_attachment_is_image( $series ) ) {
+			return $series;
+		}
+	}
+	return (int) get_post_thumbnail_id( $event );
+}
+
+/**
  * The URL of the Donate page: the page using the theme's "Donate page" template, else /donate/ (Bob, 2026-12-02; was /donation/).
  */
 function onf_donate_page_url() {
@@ -867,8 +897,29 @@ function onf_render_player_profile_block( $a, $content, $block ) {
 	$opts = onf_field_groups()['player']['onf_player_profile']['fields'];
 
 	switch ( $a['part'] ) {
+		case 'backdrop':
+			// Header background (Bob, 2026-12-02): a dim event picture plus a big faded copy of the player's logo.
+			$photo = onf_player_backdrop_image( onf_player_focus_event( $player ) );
+			$mark  = (int) get_post_thumbnail_id( $player );
+			$mark  = $mark && onf_is_logo_image( $mark ) ? $mark : 0;
+			$vars  = array();
+			if ( $photo ) {
+				$vars[] = '--onf-backdrop:url("' . esc_url( (string) wp_get_attachment_image_url( $photo, 'full' ) ) . '")';
+			}
+			if ( $mark ) {
+				$vars[] = '--onf-watermark:url("' . esc_url( (string) wp_get_attachment_image_url( $mark, 'large' ) ) . '")';
+			}
+			if ( ! $vars ) {
+				return '';
+			}
+			return '<div class="onf-player-backdrop" aria-hidden="true" style="' . esc_attr( implode( ';', $vars ) ) . '">'
+				. ( $photo ? '<span class="onf-player-backdrop__photo"></span>' : '' )
+				. ( $mark ? '<span class="onf-player-backdrop__mark"></span>' : '' ) . '</div>';
+
 		case 'photo':
-			$img = get_the_post_thumbnail( $player, 'large', array( 'class' => 'onf-player-photo__img' ) );
+			$thumb = (int) get_post_thumbnail_id( $player );
+			$logo  = $thumb && onf_is_logo_image( $thumb );
+			$img   = get_the_post_thumbnail( $player, 'large', array( 'class' => 'onf-player-photo__img' . ( $logo ? ' is-logo' : '' ) ) );
 			if ( ! $img ) {
 				$num = onf_entry_number( $player, onf_player_focus_event( $player ) );
 				$img = '<div class="onf-player-photo__placeholder" role="img" aria-label="' . esc_attr( get_the_title( $player ) ) . '">'

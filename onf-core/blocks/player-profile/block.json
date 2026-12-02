@@ -12,6 +12,7 @@
 			"type": "string",
 			"default": "facts",
 			"enum": [
+				"backdrop",
 				"photo",
 				"eyebrow",
 				"facts",
