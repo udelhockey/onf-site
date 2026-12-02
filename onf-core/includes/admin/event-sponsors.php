@@ -103,8 +103,11 @@ function onf_extract_sponsor_blocks( array $blocks ) {
 				continue; // The heading goes; the logos move to the header.
 			}
 		} elseif ( $take && 'core/image' === $name ) {
-			$found[] = onf_sponsor_from_image_block( $b );
-			continue;
+			$sponsor = onf_sponsor_from_image_block( $b );
+			if ( $sponsor ) {
+				$found[] = $sponsor;
+				continue; // Moves to the header; other pictures stay in the page.
+			}
 		} elseif ( $take && '' !== $name ) {
 			$take = false;
 		}
@@ -137,32 +140,80 @@ function onf_rebuild_block_inner( array $b, array $inner ) {
 }
 
 function onf_sponsor_from_image_block( array $b ) {
-	$id = (int) ( $b['attrs']['id'] ?? 0 );
-	preg_match( '/<img[^>]+src="([^"]+)"/i', $b['innerHTML'], $src );
-	preg_match( '/<a[^>]+href="([^"]+)"/i', $b['innerHTML'], $href );
-	preg_match( '/<img[^>]+alt="([^"]*)"/i', $b['innerHTML'], $alt );
+	return onf_sponsor_from_img_html( (string) $b['innerHTML'], (int) ( $b['attrs']['id'] ?? 0 ) );
+}
+
+/**
+ * The past-sponsor entry for a logo file (its own file or a known older version), else null.
+ */
+function onf_known_sponsor( string $file ) {
+	$base = static fn( $f ) => strtolower( preg_replace( '/(-scaled|-e\d+|-\d+x\d+)+$/', '', pathinfo( $f, PATHINFO_FILENAME ) ) );
+	$mine = $base( $file );
+	foreach ( function_exists( 'onf_past_sponsors' ) ? onf_past_sponsors() : array() as $s ) {
+		$names = array_map( 'strtolower', array_merge( array( $base( $s[1] ) ), $s[4] ?? array() ) );
+		if ( in_array( $mine, $names, true ) ) {
+			return $s;
+		}
+	}
+	return null;
+}
+
+/**
+ * A sponsor from an <img> (and the <a> around it): known sponsors, or any logo linked to an outside website.
+ * Other pictures (team graphics, flyers) are skipped.
+ */
+function onf_sponsor_from_img_html( string $html, int $id = 0 ) {
+	preg_match( '/<img[^>]+src="([^"]+)"/i', $html, $src );
+	preg_match( '/<a[^>]+href="([^"]+)"/i', $html, $href );
+	preg_match( '/<img[^>]+alt="([^"]*)"/i', $html, $alt );
 	if ( ! $id && ! empty( $src[1] ) ) {
 		$id = attachment_url_to_postid( preg_replace( '/-\d+x\d+(?=\.\w+$)/', '', $src[1] ) );
 	}
 	if ( ! $id ) {
 		return null;
 	}
-	$file = (string) get_post_meta( $id, '_wp_attached_file', true );
-	$name = trim( $alt[1] ?? '' );
-	$dark = 0;
-	foreach ( function_exists( 'onf_past_sponsors' ) ? onf_past_sponsors() : array() as $s ) {
-		if ( basename( $s[1] ) === basename( $file ) || preg_replace( '/-scaled|-\d+x\d+/', '', pathinfo( $s[1], PATHINFO_FILENAME ) ) === preg_replace( '/-scaled|-\d+x\d+/', '', pathinfo( $file, PATHINFO_FILENAME ) ) ) {
-			$name = '' !== $name ? $name : $s[0];
-			$dark = ! empty( $s[3] ) ? 1 : 0;
-			$url  = $s[2];
-		}
+	$file  = (string) get_post_meta( $id, '_wp_attached_file', true );
+	$known = onf_known_sponsor( $file );
+	$link  = ! empty( $href[1] ) && ! preg_match( '#opennetfoundation\.org|/wp-content/uploads/#i', $href[1] ) ? esc_url_raw( $href[1] ) : '';
+	if ( ! $known && '' === $link ) {
+		return null;
+	}
+	if ( $known ) {
+		$better = onf_attachment_by_file( $known[1] );
+		$id     = $better ? $better : $id; // Use the sponsor's current logo.
 	}
 	return array(
 		'image' => $id,
-		'name'  => '' !== $name ? $name : get_the_title( $id ),
-		'url'   => ! empty( $href[1] ) && false === strpos( $href[1], '/wp-content/uploads/' ) ? esc_url_raw( $href[1] ) : ( $url ?? '' ),
-		'dark'  => $dark,
+		'name'  => $known ? $known[0] : ( '' !== trim( $alt[1] ?? '' ) ? trim( $alt[1] ) : get_the_title( $id ) ),
+		'url'   => $known && '' !== $known[2] ? $known[2] : $link,
+		'dark'  => $known && ! empty( $known[3] ) ? 1 : 0,
 	);
+}
+
+/**
+ * Sponsors listed in old HTML (a retired page): logos after a "… Sponsor …" heading, up to the next heading.
+ */
+function onf_sponsors_from_html( string $html ) {
+	$found = array();
+	if ( ! preg_match_all( '#<h[1-6][^>]*>(.*?)</h[1-6]>#is', $html, $m, PREG_OFFSET_CAPTURE ) ) {
+		return $found;
+	}
+	foreach ( $m[1] as $i => $heading ) {
+		$text = trim( wp_strip_all_tags( $heading[0] ) );
+		if ( ! preg_match( '/sponsor/i', $text ) || preg_match( '/opportunit|packages?|become|levels?/i', $text ) ) {
+			continue;
+		}
+		$start = $m[0][ $i ][1] + strlen( $m[0][ $i ][0] );
+		$end   = isset( $m[0][ $i + 1 ] ) ? $m[0][ $i + 1 ][1] : strlen( $html );
+		preg_match_all( '#(?:<a[^>]*>\s*)?<img[^>]*>(?:\s*</a>)?#is', substr( $html, $start, $end - $start ), $imgs );
+		foreach ( $imgs[0] as $img ) {
+			$s = onf_sponsor_from_img_html( $img );
+			if ( $s ) {
+				$found[] = $s;
+			}
+		}
+	}
+	return $found;
 }
 
 /**
@@ -171,20 +222,33 @@ function onf_sponsor_from_image_block( array $b ) {
 function onf_fill_event_sponsors( bool $commit ) {
 	$report = array();
 	foreach ( get_posts( array( 'post_type' => 'onf_event', 'post_status' => array( 'publish', 'draft' ), 'posts_per_page' => -1 ) ) as $event ) {
-		if ( get_post_meta( $event->ID, '_onf_sponsors', true ) || false === stripos( $event->post_content, 'sponsor' ) ) {
+		if ( get_post_meta( $event->ID, '_onf_sponsors', true ) ) {
 			continue;
 		}
 		$r = onf_extract_sponsor_blocks( parse_blocks( $event->post_content ) );
-		if ( ! $r['sponsors'] ) {
+		// Old pages whose address now goes to this event (e.g. the retired player lists) listed sponsors too.
+		$old = array();
+		foreach ( onf_redirect_rules() as $rule ) {
+			if ( 0 === strcasecmp( $rule['target'], 'event:' . $event->post_title ) ) {
+				$page = get_page_by_path( $rule['from'], OBJECT, array( 'page', 'post' ) );
+				if ( $page ) {
+					$old = array_merge( $old, onf_sponsors_from_html( (string) $page->post_content ) );
+				}
+			}
+		}
+		$all = array_merge( $r['sponsors'], $old );
+		if ( ! $all ) {
 			continue;
 		}
 		$unique = array();
-		foreach ( $r['sponsors'] as $s ) {
+		foreach ( $all as $s ) {
 			$unique[ $s['image'] ] = $s;
 		}
 		$report[ $event->post_title ] = wp_list_pluck( $unique, 'name' );
 		if ( $commit ) {
 			update_post_meta( $event->ID, '_onf_sponsors', array_values( $unique ) );
+		}
+		if ( $commit && $r['sponsors'] ) {
 			wp_update_post(
 				array(
 					'ID'           => $event->ID,
