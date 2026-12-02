@@ -40,6 +40,14 @@ add_action(
 		foreach ( $callbacks as $dir => $callback ) {
 			register_block_type( ONF_CORE_DIR . 'blocks/' . $dir, array( 'render_callback' => $callback ) );
 		}
+		// Big cards for pages that list only a few (Donate page): one card lies wide, two or more go two a row.
+		register_block_style(
+			'onf/cards',
+			array(
+				'name'  => 'large',
+				'label' => __( 'Large', 'onf-core' ),
+			)
+		);
 	}
 );
 
