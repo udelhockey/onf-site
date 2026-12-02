@@ -59,7 +59,7 @@ function onf_field_groups() {
 					'player_goal' => array( __( 'Default player goal ($)', 'onf-core' ), 'number' ),
 					'amounts'     => array( __( 'Suggested gift amounts ($, comma-separated; empty = the site-wide amounts in Gifts → Settings)', 'onf-core' ), 'text' ),
 					'registration_url' => array( __( 'Registration link (shows a Register button while registration is open)', 'onf-core' ), 'url' ),
-					'player_list'      => array( __( 'Player list on the event page', 'onf-core' ), 'select', array( '' => __( 'Top fundraisers (ranked by money raised)', 'onf-core' ), 'roster' => __( 'Roster (player cards, grouped by team)', 'onf-core' ) ) ),
+					'roster_table'     => array( __( 'Roster table on the event page', 'onf-core' ), 'select', array( '' => __( 'Show (with a printable version) when the event has players', 'onf-core' ), 'hide' => __( 'Hide', 'onf-core' ) ) ),
 				),
 			),
 		),

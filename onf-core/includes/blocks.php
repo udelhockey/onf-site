@@ -34,6 +34,7 @@ add_action(
 			'series-totals'    => 'onf_render_series_totals_block',
 			'people'           => 'onf_render_people_block',
 			'person-details'   => 'onf_render_person_details_block',
+			'roster-table'     => 'onf_render_roster_table_block',
 		);
 		foreach ( $callbacks as $dir => $callback ) {
 			register_block_type( ONF_CORE_DIR . 'blocks/' . $dir, array( 'render_callback' => $callback ) );
@@ -678,9 +679,6 @@ function onf_render_leaderboard_block( $a, $content, $block ) {
 	if ( ! $rows ) {
 		return onf_block_note( __( 'Leaderboard: no players in this event yet.', 'onf-core' ) );
 	}
-	if ( 'roster' === get_post_meta( $event, 'player_list', true ) ) {
-		return onf_render_event_roster( $event, $rows, $a );
-	}
 	$limit   = (int) $a['limit'];
 	$more    = ! empty( $a['more'] ) && $limit > 0 && count( $rows ) > $limit;
 	$grid    = 'grid' === $a['layout'];
@@ -1160,82 +1158,6 @@ add_filter(
 
 /*
  * ------------------------------------------------------------------------------------------------
- * Event roster (Bob, 2026-12-01): the event's players as cards — photo, number, name, position and a
- * fact or two — grouped by team when the roster has teams. Chosen per event (Event details → Player list
- * on the event page = Roster); used for showcase teams (Chowder Cup, Pre-Draft) and the old rosters.
- * ------------------------------------------------------------------------------------------------
- */
-function onf_render_event_roster( int $event, array $rows, array $a ) {
-	$items = onf_event_player_items( $event )['items'];
-	$shown = null === $items ? onf_player_items_sitewide() : $items;
-	$shows = static fn( $item ) => in_array( $item, $shown, true );
-	$teams = array();
-	foreach ( onf_get_event_entries( $event ) as $entry ) {
-		$teams[ (int) $entry->player_id ] = trim( (string) ( $entry->team ?? '' ) );
-	}
-	$positions = onf_field_groups()['player']['onf_player_profile']['fields']['position'][2];
-
-	$groups = array();
-	foreach ( $rows as $row ) {
-		$groups[ $teams[ $row->player_id ] ?? '' ][] = $row;
-	}
-	uksort( $groups, static fn( $x, $y ) => ( '' === $x ) <=> ( '' === $y ) ?: strnatcasecmp( $x, $y ) );
-	$has_teams = count( array_filter( array_keys( $groups ), 'strlen' ) ) > 0;
-
-	$card = static function ( $row ) use ( $shows, $positions ) {
-		$id    = (int) $row->player_id;
-		$meta  = static fn( $k ) => trim( (string) get_post_meta( $id, $k, true ) );
-		$thumb = get_the_post_thumbnail( $id, 'medium', array( 'class' => 'onf-roster__img', 'alt' => '' ) );
-		if ( ! $thumb ) {
-			$initials = implode( '', array_map( static fn( $w ) => mb_substr( $w, 0, 1 ), array_slice( preg_split( '/\s+/', trim( $row->name ) ), 0, 2 ) ) );
-			$thumb    = '<span class="onf-roster__img onf-roster__img--initials" aria-hidden="true">' . esc_html( mb_strtoupper( $initials ) ) . '</span>';
-		}
-		$line = array();
-		if ( $shows( 'number' ) && '' !== $meta( 'jersey' ) ) {
-			$line[] = '#' . $meta( 'jersey' );
-		}
-		if ( $shows( 'position' ) && isset( $positions[ $meta( 'position' ) ] ) ) {
-			$line[] = $positions[ $meta( 'position' ) ];
-		}
-		$facts = array();
-		if ( $shows( 'hometown' ) && '' !== $meta( 'hometown' ) ) {
-			$facts[] = $meta( 'hometown' );
-		}
-		if ( $shows( 'last_team' ) && '' !== $meta( 'last_team' ) ) {
-			$facts[] = $meta( 'last_team' );
-		} elseif ( $shows( 'current_team' ) && '' !== $meta( 'current_team' ) ) {
-			$facts[] = $meta( 'current_team' );
-		} elseif ( $shows( 'college' ) && '' !== $meta( 'college' ) ) {
-			$facts[] = onf_school_with_year( $meta( 'college' ), $meta( 'college_class' ) );
-		}
-		return '<li class="onf-roster__player">' . $thumb . '<span class="onf-roster__body">'
-			. onf_maybe_link( $id, $row->name, 'onf-roster__name' )
-			. ( $line ? '<span class="onf-roster__meta">' . esc_html( implode( ' · ', $line ) ) . '</span>' : '' )
-			. ( $facts ? '<span class="onf-roster__facts">' . esc_html( implode( ' · ', $facts ) ) . '</span>' : '' )
-			. ( $row->total > 0 ? '<span class="onf-roster__raised">' . esc_html( sprintf( /* translators: %s: amount */ __( '%s raised', 'onf-core' ), onf_display_money( $row->total ) ) ) . '</span>' : '' )
-			. '</span></li>';
-	};
-	$order = static function ( $x, $y ) {
-		$nx = (int) get_post_meta( $x->player_id, 'jersey', true );
-		$ny = (int) get_post_meta( $y->player_id, 'jersey', true );
-		return ( 0 === $nx ) <=> ( 0 === $ny ) ?: $nx <=> $ny ?: strnatcasecmp( $x->name, $y->name );
-	};
-
-	$heading = trim( (string) $a['heading'] );
-	$html    = '<h2 class="onf-leaderboard__heading">' . esc_html( '' === $heading || 'Top fundraisers' === $heading ? __( 'Roster', 'onf-core' ) : $heading ) . '</h2>';
-	foreach ( $groups as $team => $players ) {
-		usort( $players, $order );
-		if ( $has_teams ) {
-			$html .= '<h3 class="onf-roster__team">' . esc_html( '' !== $team ? $team : __( 'Players', 'onf-core' ) ) . ' <span>' . count( $players ) . '</span></h3>';
-		}
-		$html .= '<ul class="onf-roster">' . implode( '', array_map( $card, $players ) ) . '</ul>';
-	}
-	$extra = ! empty( $a['anchor'] ) ? array( 'id' => sanitize_html_class( $a['anchor'] ) ) : array();
-	return onf_block_wrap( 'onf-leaderboard onf-roster-wrap', $html, $extra );
-}
-
-/*
- * ------------------------------------------------------------------------------------------------
  * Staff (Bob, 2026-12-01): photo cards for the board, committee and honorary board, each linking to its
  * profile (/staff/name/); and the details strip on a profile.
  * ------------------------------------------------------------------------------------------------
@@ -1320,3 +1242,187 @@ function onf_render_person_details_block( $a, $content, $block ) {
 	$html .= $staff ? '<p class="onf-person__back"><a href="' . esc_url( $staff ) . '">' . esc_html__( '← All staff', 'onf-core' ) . '</a></p>' : '';
 	return onf_block_wrap( 'onf-person', $html );
 }
+
+/*
+ * ------------------------------------------------------------------------------------------------
+ * Roster table (Bob, 2026-12-02): the event's players as a table — one per team when teams are set —
+ * under the Top fundraisers cards, with a printable version (event address + ?onf_roster=print).
+ * Columns follow the event's "Show on player pages" choices and only appear when someone has a value.
+ * Event details → "Roster table on the event page" can hide it. Also [onf_roster event="123"].
+ * ------------------------------------------------------------------------------------------------
+ */
+
+/**
+ * @return array [ teams => [ team => rows[] ], columns => [ key => label ] ]
+ */
+function onf_roster_data( int $event ) {
+	$items     = onf_event_player_items( $event )['items'];
+	$shown     = null === $items ? onf_player_items_sitewide() : $items;
+	$shows     = static fn( $item ) => in_array( $item, $shown, true );
+	$positions = array(
+		'forward'    => 'F',
+		'defenseman' => 'D',
+		'goaltender' => 'G',
+	);
+	$rows = array();
+	foreach ( onf_get_event_entries( $event ) as $entry ) {
+		$id     = (int) $entry->player_id;
+		$m      = static fn( $k ) => trim( (string) get_post_meta( $id, $k, true ) );
+		$rows[] = array(
+			'id'          => $id,
+			'team_group'  => trim( (string) ( $entry->team ?? '' ) ),
+			'number'      => $shows( 'number' ) ? $m( 'jersey' ) : '',
+			'name'        => $entry->player_name,
+			'position'    => $shows( 'position' ) ? ( $positions[ $m( 'position' ) ] ?? '' ) : '',
+			'shot'        => $shows( 'shot' ) ? strtoupper( substr( $m( 'shot' ), 0, 1 ) ) : '',
+			'height'      => $shows( 'size' ) ? $m( 'height' ) : '',
+			'weight'      => $shows( 'size' ) ? $m( 'weight' ) : '',
+			'hometown'    => $shows( 'hometown' ) ? $m( 'hometown' ) : '',
+			'team'        => $shows( 'last_team' ) && '' !== $m( 'last_team' ) ? $m( 'last_team' ) : ( $shows( 'current_team' ) ? $m( 'current_team' ) : '' ),
+			'college'     => $shows( 'college' ) ? onf_school_with_year( $m( 'college' ), $m( 'college_class' ) ) : '',
+			'high_school' => $shows( 'high_school' ) ? onf_school_with_year( $m( 'high_school' ), $m( 'grad_year' ) ) : '',
+		);
+	}
+	$labels  = array(
+		'number'      => '#',
+		'name'        => __( 'Name', 'onf-core' ),
+		'position'    => __( 'Pos', 'onf-core' ),
+		'shot'        => __( 'Shoots', 'onf-core' ),
+		'height'      => __( 'Ht', 'onf-core' ),
+		'weight'      => __( 'Wt', 'onf-core' ),
+		'hometown'    => __( 'Hometown', 'onf-core' ),
+		'team'        => __( 'Team', 'onf-core' ),
+		'college'     => __( 'College', 'onf-core' ),
+		'high_school' => __( 'High school', 'onf-core' ),
+	);
+	$columns = array();
+	foreach ( $labels as $key => $label ) {
+		if ( 'name' === $key || array_filter( array_column( $rows, $key ), 'strlen' ) ) {
+			$columns[ $key ] = $label;
+		}
+	}
+	usort(
+		$rows,
+		static function ( $x, $y ) {
+			$nx = (int) $x['number'];
+			$ny = (int) $y['number'];
+			$lx = strtolower( (string) preg_replace( '/^.*\s/', '', $x['name'] ) );
+			$ly = strtolower( (string) preg_replace( '/^.*\s/', '', $y['name'] ) );
+			return ( 0 === $nx ) <=> ( 0 === $ny ) ?: $nx <=> $ny ?: strcmp( $lx, $ly );
+		}
+	);
+	$teams = array();
+	foreach ( $rows as $row ) {
+		$teams[ $row['team_group'] ][] = $row;
+	}
+	uksort( $teams, static fn( $x, $y ) => ( '' === $x ) <=> ( '' === $y ) ?: strnatcasecmp( $x, $y ) );
+	return array(
+		'teams'   => $teams,
+		'columns' => $columns,
+	);
+}
+
+function onf_roster_tables( int $event, bool $links ) {
+	$data = onf_roster_data( $event );
+	if ( ! $data['teams'] ) {
+		return '';
+	}
+	$has_teams = count( array_filter( array_keys( $data['teams'] ), 'strlen' ) ) > 0;
+	$html      = '';
+	foreach ( $data['teams'] as $team => $rows ) {
+		if ( $has_teams ) {
+			$html .= '<h3 class="onf-roster-table__team">' . esc_html( '' !== $team ? $team : __( 'Players', 'onf-core' ) ) . '</h3>';
+		}
+		$html .= '<div class="onf-roster-table__scroll"><table class="onf-roster-table"><thead><tr>';
+		foreach ( $data['columns'] as $key => $label ) {
+			$html .= '<th scope="col" class="is-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</th>';
+		}
+		$html .= '</tr></thead><tbody>';
+		foreach ( $rows as $row ) {
+			$html .= '<tr>';
+			foreach ( array_keys( $data['columns'] ) as $key ) {
+				$value = 'name' === $key && $links ? onf_maybe_link( $row['id'], $row['name'] ) : esc_html( $row[ $key ] );
+				$html .= 'name' === $key ? '<th scope="row" class="is-name">' . $value . '</th>' : '<td class="is-' . esc_attr( $key ) . '">' . $value . '</td>';
+			}
+			$html .= '</tr>';
+		}
+		$html .= '</tbody></table></div>';
+	}
+	return $html;
+}
+
+function onf_roster_print_url( int $event ) {
+	return add_query_arg( 'onf_roster', 'print', get_permalink( $event ) );
+}
+
+function onf_render_roster_table_block( $a, $content = '', $block = null ) {
+	$post  = $block ? onf_block_post_id( $block ) : 0;
+	$event = ! empty( $a['event'] ) ? (int) $a['event'] : ( 'onf_event' === get_post_type( $post ) ? $post : 0 );
+	if ( ! $event || 'hide' === get_post_meta( $event, 'roster_table', true ) ) {
+		return '';
+	}
+	$tables = onf_roster_tables( $event, true );
+	if ( '' === $tables ) {
+		return '';
+	}
+	$heading = '' !== trim( (string) ( $a['heading'] ?? '' ) ) ? $a['heading'] : __( 'Roster', 'onf-core' );
+	$html    = '<div class="onf-roster-table__head"><h2 class="onf-roster-table__heading">' . esc_html( $heading ) . '</h2>'
+		. '<a class="onf-roster-table__print" href="' . esc_url( onf_roster_print_url( $event ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Printable roster', 'onf-core' ) . '</a></div>'
+		. $tables;
+	$extra = ! empty( $a['anchor'] ) ? array( 'id' => sanitize_html_class( $a['anchor'] ) ) : array();
+	return onf_block_wrap( 'onf-roster-table-wrap', $html, $extra );
+}
+
+add_action(
+	'init',
+	static function () {
+		add_shortcode(
+			'onf_roster',
+			static fn( $atts ) => onf_render_roster_table_block( shortcode_atts( array( 'event' => 0, 'heading' => '' ), $atts ) )
+		);
+	}
+);
+
+// The printable roster: a plain page (logo, event, date, tables), no site header or footer.
+add_action(
+	'template_redirect',
+	static function () {
+		if ( ! is_singular( 'onf_event' ) || 'print' !== sanitize_key( wp_unslash( $_GET['onf_roster'] ?? '' ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view.
+			return;
+		}
+		$event  = get_queried_object_id();
+		$tables = onf_roster_tables( $event, false );
+		$where  = implode( ' · ', array_filter( array( onf_event_dates( $event ), trim( (string) get_post_meta( $event, 'venue', true ) ) ) ) );
+		nocache_headers();
+		header( 'Content-Type: text/html; charset=utf-8' );
+		header( 'X-Robots-Tag: noindex' );
+		?><!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title><?php echo esc_html( sprintf( /* translators: %s: event */ __( '%s roster', 'onf-core' ), get_the_title( $event ) ) ); ?></title>
+<style>
+body{font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#111418;margin:24px;}
+header{display:flex;align-items:center;gap:16px;border-bottom:3px solid #0C2A3B;padding-bottom:12px;margin-bottom:16px}
+header img{height:44px;width:auto}
+h1{font-size:22px;margin:0;color:#0C2A3B}
+.where{margin:2px 0 0;color:#54595F}
+h3{font-size:16px;margin:20px 0 6px;color:#0C2A3B}
+table{border-collapse:collapse;width:100%;margin-bottom:8px}
+th,td{border-bottom:1px solid #E5E5E5;padding:5px 8px;text-align:left;vertical-align:top}
+thead th{background:#0C2A3B;color:#fff;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+tbody tr:nth-child(even){background:#F2F2F2}
+.is-number{width:3em;text-align:right}
+tbody th{font-weight:600}
+.bar{margin-bottom:16px}
+.bar button{font:inherit;padding:6px 14px;background:#0C2A3B;color:#fff;border:0;border-radius:4px;cursor:pointer}
+footer{margin-top:20px;color:#7A7A7A;font-size:12px}
+@media print{body{margin:0}.bar{display:none}thead th{-webkit-print-color-adjust:exact;print-color-adjust:exact}tbody tr:nth-child(even){-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}@page{margin:12mm}}
+</style></head><body>
+<div class="bar"><button type="button" onclick="window.print()"><?php esc_html_e( 'Print', 'onf-core' ); ?></button></div>
+<header><img src="<?php echo esc_url( ONF_CORE_URL . 'assets/onf-login-logo.svg' ); ?>" alt="Open Net Foundation"><div><h1><?php echo esc_html( get_the_title( $event ) ); ?> — <?php esc_html_e( 'Roster', 'onf-core' ); ?></h1><?php echo '' !== $where ? '<p class="where">' . esc_html( $where ) . '</p>' : ''; ?></div></header>
+<?php echo '' !== $tables ? $tables : '<p>' . esc_html__( 'No players yet.', 'onf-core' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?>
+<footer><?php echo esc_html( wp_parse_url( home_url(), PHP_URL_HOST ) . ' · ' . wp_date( get_option( 'date_format' ) ) ); ?></footer>
+</body></html>
+		<?php
+		exit;
+	}
+);

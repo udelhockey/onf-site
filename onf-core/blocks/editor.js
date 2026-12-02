@@ -380,6 +380,16 @@
 		save: noSave,
 	} );
 
+	registerBlockType( 'onf/roster-table', {
+		edit: edit( function ( props ) {
+			return panel( __( 'Roster table', 'onf-core' ), [
+				el( PostPicker, { key: 'e', postType: 'onf_event', label: __( 'Event', 'onf-core' ), help: __( 'Empty = this event page.', 'onf-core' ), value: props.attributes.event, onChange: function ( v ) { props.setAttributes( { event: v } ); } } ),
+				text( props, 'heading', __( 'Heading', 'onf-core' ) ),
+			] );
+		} ),
+		save: noSave,
+	} );
+
 	registerBlockType( 'onf/people', {
 		edit: edit( function ( props ) {
 			return panel( __( 'Staff', 'onf-core' ), [

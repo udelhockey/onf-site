@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "onf/roster-table",
+	"title": "Roster table",
+	"icon": "editor-table",
+	"description": "An event's players as a table (one per team), with a printable version.",
+	"category": "onf",
+	"keywords": [ "roster", "players", "teams", "print" ],
+	"textdomain": "onf-core",
+	"attributes": {
+		"event": { "type": "integer", "default": 0 },
+		"heading": { "type": "string", "default": "Roster" }
+	},
+	"usesContext": [ "postId", "postType" ],
+	"supports": { "html": false, "anchor": true, "align": [ "wide", "full" ], "spacing": { "margin": true } },
+	"editorScript": "onf-blocks-editor",
+	"style": "onf-blocks"
+}
