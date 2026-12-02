@@ -93,7 +93,7 @@ function onf_cleanup_html( int $player_id, string $html, array &$removed ) {
 	);
 	$html = str_replace( "\r", '', $html );
 	$html = preg_replace_callback(
-		'/\[(give_[a-z_]+)\b[^\]]*\]/i',
+		'/\[?\[(give_[a-z_]+)\b[^\]]*\]\]?/i', // Also a doubled [[give_totals …]] typo.
 		static function ( $m ) use ( $count, $labels ) {
 			$count( $labels[ strtolower( $m[1] ) ] ?? __( 'Other GiveWP shortcode', 'onf-core' ), 1 );
 			return '';
