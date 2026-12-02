@@ -43,6 +43,10 @@
 			<div class="wp-block-column" style="flex-basis:45%">
 				<!-- wp:onf/player-profile {"part":"sponsor"} /-->
 				<!-- wp:onf/donor-board /-->
+				<!-- wp:spacer {"height":"var:preset|spacing|50"} -->
+				<div style="height:var(--wp--preset--spacing--50)" aria-hidden="true" class="wp-block-spacer"></div>
+				<!-- /wp:spacer -->
+				<!-- wp:onf/player-profile {"part":"events"} /-->
 			</div>
 			<!-- /wp:column -->
 		</div>
@@ -52,21 +56,8 @@
 
 	<!-- wp:group {"align":"full","style":{"spacing":{"padding":{"top":"var:preset|spacing|60","bottom":"var:preset|spacing|70"}}},"layout":{"type":"constrained"}} -->
 	<div class="wp-block-group alignfull" style="padding-top:var(--wp--preset--spacing--60);padding-bottom:var(--wp--preset--spacing--70)">
-		<!-- wp:columns {"align":"wide","style":{"spacing":{"blockGap":{"left":"var:preset|spacing|60","top":"var:preset|spacing|50"}}}} -->
-		<div class="wp-block-columns alignwide">
-			<!-- wp:column {"width":"60%"} -->
-			<div class="wp-block-column" style="flex-basis:60%">
-				<!-- wp:post-content {"layout":{"type":"default"}} /-->
-				<!-- wp:onf/player-profile {"part":"stats"} /-->
-			</div>
-			<!-- /wp:column -->
-			<!-- wp:column {"width":"40%"} -->
-			<div class="wp-block-column" style="flex-basis:40%">
-				<!-- wp:onf/player-profile {"part":"events"} /-->
-			</div>
-			<!-- /wp:column -->
-		</div>
-		<!-- /wp:columns -->
+		<!-- wp:post-content {"layout":{"type":"default"}} /-->
+		<!-- wp:onf/player-profile {"part":"stats"} /-->
 	</div>
 	<!-- /wp:group -->
 

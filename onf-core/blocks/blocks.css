@@ -153,10 +153,102 @@
 .onf-donate-block__heading {
 	margin: 0 0 0.25rem;
 }
-.onf-donate-block__for {
+/* "Your gift" box: where the gift goes, linked, with the overall totals (Bob, 2026-12-02). */
+.onf-donate-for {
+	background: var(--onf-cloud);
+	border-left: 4px solid var(--onf-ice);
+	border-radius: 0 var(--onf-radius) var(--onf-radius) 0;
+	margin: 0.75rem 0 1.25rem;
+	padding: 0.875rem 1rem;
+}
+.onf-donate-for__label,
+.onf-donate-for__totals-label {
+	color: var(--onf-slate);
+	font-size: var(--wp--preset--font-size--x-small, 0.8125rem);
+	font-weight: 700;
+	letter-spacing: 1.5px;
+	margin: 0;
+	text-transform: uppercase;
+}
+.onf-donate-for__line {
+	color: var(--onf-navy);
+	font-size: var(--wp--preset--font-size--medium, 1.125rem);
+	font-weight: 600;
+	line-height: 1.35;
+	margin: 0.25rem 0 0;
+}
+.onf-donate-for__line a {
+	color: var(--onf-rink);
+}
+.onf-donate-for__totals-label {
+	margin-top: 0.75rem;
+}
+.onf-donate-for__totals {
+	list-style: none;
+	margin: 0.25rem 0 0;
+	padding: 0;
+}
+.onf-donate-for__totals li {
+	display: flex;
+	gap: 1rem;
+	justify-content: space-between;
+	padding: 0.125rem 0;
+}
+.onf-donate-for__goal {
 	color: var(--onf-slate);
 	font-size: var(--wp--preset--font-size--small, 0.9375rem);
-	margin: 0 0 1rem;
+}
+.onf-donate-block__pick {
+	color: var(--onf-slate);
+	margin: 0.25rem 0 1rem;
+}
+/* One expandable section per open event when a player is in more than one. */
+.onf-donate-choice {
+	border: 1px solid var(--onf-line);
+	border-radius: var(--onf-radius);
+	margin-top: 0.75rem;
+}
+.onf-donate-choice > summary {
+	align-items: center;
+	background: var(--onf-navy);
+	border-radius: var(--onf-radius);
+	color: var(--wp--preset--color--white, #fff);
+	cursor: pointer;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	justify-content: space-between;
+	list-style: none;
+	padding: 0.875rem 1rem;
+}
+.onf-donate-choice > summary::-webkit-details-marker {
+	display: none;
+}
+.onf-donate-choice > summary::before {
+	content: "+";
+	font-weight: 700;
+	margin-right: 0.5rem;
+}
+.onf-donate-choice[open] > summary {
+	border-radius: var(--onf-radius) var(--onf-radius) 0 0;
+}
+.onf-donate-choice[open] > summary::before {
+	content: "\2212";
+}
+.onf-donate-choice__name {
+	flex: 1;
+	font-weight: 700;
+}
+.onf-donate-choice__raised {
+	color: var(--onf-ice);
+	font-size: var(--wp--preset--font-size--small, 0.9375rem);
+}
+.onf-donate-choice > :not(summary) {
+	margin-left: 1rem;
+	margin-right: 1rem;
+}
+.onf-donate-choice > .onf-donate {
+	padding-bottom: 1rem;
 }
 .onf-donate {
 	scroll-margin-top: 1rem;

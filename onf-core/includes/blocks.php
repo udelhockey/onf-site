@@ -550,11 +550,46 @@ function onf_render_donate_block( $a, $content, $block ) {
 		/* translators: %s: first name or event/fund name */
 		$heading = $player ? sprintf( __( 'Support %s', 'onf-core' ), onf_first_name( $player ) ) : sprintf( __( 'Give to the %s', 'onf-core' ), get_the_title( $target ) );
 	}
-	$for = '';
+	$h2 = '<h2 class="onf-donate-block__heading">' . esc_html( $heading ) . '</h2>';
+
+	// A player in more than one open event (Bob, 2026-12-02): one expandable section per event, so it's
+	// clear which event the gift counts toward. The first is open; each has its own form.
+	if ( $player && ! (int) $a['event'] ) {
+		$open = onf_player_open_events( $player );
+		if ( count( $open ) > 1 ) {
+			/* translators: 1: first name, 2: number of events */
+			$html = $h2 . '<p class="onf-donate-block__pick">' . esc_html( sprintf( __( '%1$s is playing in %2$d events right now. Open the one your gift is for:', 'onf-core' ), onf_first_name( $player ), count( $open ) ) ) . '</p>';
+			foreach ( $open as $i => $ev ) {
+				$raised = onf_sum(
+					array(
+						'player_id' => $player,
+						'event_ids' => array( $ev ),
+					)
+				)['total'];
+				$html  .= '<details class="onf-donate-choice"' . ( 0 === $i ? ' open' : '' ) . '><summary><span class="onf-donate-choice__name">' . esc_html( get_the_title( $ev ) ) . '</span>'
+					/* translators: 1: first name, 2: amount */
+					. '<span class="onf-donate-choice__raised">' . esc_html( sprintf( __( '%1$s: %2$s', 'onf-core' ), onf_first_name( $player ), onf_display_money( $raised ) ) ) . '</span></summary>'
+					. onf_donate_for_box( $player, $ev, 0 )
+					. onf_donate_shortcode(
+						array(
+							'player' => $player,
+							'event'  => $ev,
+							'fund'   => 0,
+						)
+					)
+					. '</details>';
+			}
+			return onf_block_wrap( 'onf-donate-block has-choices', $html );
+		}
+	}
+
 	if ( $player ) {
-		$current = (int) $a['event'] ? (int) $a['event'] : onf_player_current_event( $player );
-		/* translators: 1: first name, 2: event name */
-		$for = $current ? sprintf( __( 'Your gift counts toward %1$s’s total for the %2$s.', 'onf-core' ), onf_first_name( $player ), get_the_title( $current ) ) : '';
+		$for_event = (int) $a['event'] ? (int) $a['event'] : onf_player_current_event( $player );
+		$for       = onf_donate_for_box( $player, $for_event, 0 );
+	} elseif ( $fund ) {
+		$for = onf_donate_for_box( 0, onf_series_current_event( (int) get_post_meta( $fund, 'series', true ) ), $fund );
+	} else {
+		$for = '';
 	}
 	$form = onf_donate_shortcode(
 		array(
@@ -563,10 +598,72 @@ function onf_render_donate_block( $a, $content, $block ) {
 			'fund'   => $player ? 0 : $fund,
 		)
 	);
-	$html = '<h2 class="onf-donate-block__heading">' . esc_html( $heading ) . '</h2>'
-		. ( $for ? '<p class="onf-donate-block__for">' . esc_html( $for ) . '</p>' : '' )
-		. $form;
+	$html = $h2 . $for . $form;
 	return onf_block_wrap( 'onf-donate-block', $html );
+}
+
+/**
+ * A player's events open now (Fundraising first, then Registration open), newest first within each.
+ *
+ * @return int[]
+ */
+function onf_player_open_events( int $player_id ) {
+	$out = array();
+	foreach ( array( 'fundraising', 'registration' ) as $status ) {
+		foreach ( onf_get_player_entries( $player_id ) as $entry ) {
+			$ev = (int) $entry->event_id;
+			if ( get_post_meta( $ev, 'status', true ) === $status && ! in_array( $ev, $out, true ) ) {
+				$out[] = $ev;
+			}
+		}
+	}
+	return $out;
+}
+
+/**
+ * "Your gift is for" box above a donate form (Bob, 2026-12-02): says plainly where the gift goes,
+ * links to the event / fund, and shows the overall total there.
+ *
+ * @param int $player Player the gift is for (0 for none).
+ * @param int $event  Event it counts toward (0 for none).
+ * @param int $fund   Fund it goes to (0 for none).
+ */
+function onf_donate_for_box( int $player, int $event, int $fund ) {
+	if ( ! $event && ! $fund ) {
+		return '';
+	}
+	$line   = '';
+	$totals = array();
+	if ( $player && $event ) {
+		/* translators: 1: first name, 2: event name (linked) */
+		$line = sprintf( esc_html__( 'Counts toward %1$s’s total for the %2$s.', 'onf-core' ), esc_html( onf_first_name( $player ) ), onf_maybe_link( $event ) );
+	} elseif ( $fund && $event ) {
+		/* translators: 1: fund name (linked), 2: event name (linked) */
+		$line = sprintf( esc_html__( 'Goes to the %1$s and counts toward the %2$s.', 'onf-core' ), onf_maybe_link( $fund ), onf_maybe_link( $event ) );
+	} elseif ( $fund ) {
+		/* translators: %s: fund name (linked) */
+		$line = sprintf( esc_html__( 'Goes to the %s.', 'onf-core' ), onf_maybe_link( $fund ) );
+	}
+	if ( $fund ) {
+		$totals[] = array( get_the_title( $fund ), onf_sum( array( 'fund_ids' => array( $fund ) ) )['total'], 0.0 );
+	}
+	if ( $event ) {
+		$totals[] = array( get_the_title( $event ), onf_sum( array( 'event_ids' => array( $event ) ) )['total'], (float) get_post_meta( $event, 'goal', true ) );
+	}
+	$html = '<div class="onf-donate-for"><p class="onf-donate-for__label">' . esc_html__( 'Your gift', 'onf-core' ) . '</p><p class="onf-donate-for__line">' . $line . '</p>';
+	$rows = '';
+	foreach ( $totals as $t ) {
+		if ( $t[1] <= 0 && $t[2] <= 0 ) {
+			continue;
+		}
+		/* translators: %s: goal */
+		$goal  = $t[2] > 0 ? ' <span class="onf-donate-for__goal">' . esc_html( sprintf( __( 'of %s', 'onf-core' ), onf_display_money( $t[2] ) ) ) . '</span>' : '';
+		$rows .= '<li><span>' . esc_html( $t[0] ) . '</span><span><strong>' . esc_html( onf_display_money( $t[1] ) ) . '</strong>' . $goal . '</span></li>';
+	}
+	if ( '' !== $rows ) {
+		$html .= '<p class="onf-donate-for__totals-label">' . esc_html__( 'Raised so far', 'onf-core' ) . '</p><ul class="onf-donate-for__totals">' . $rows . '</ul>';
+	}
+	return $html . '</div>';
 }
 
 /*
