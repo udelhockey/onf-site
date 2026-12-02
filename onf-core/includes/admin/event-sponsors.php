@@ -249,6 +249,9 @@ function onf_fill_event_sponsors( bool $commit ) {
 			update_post_meta( $event->ID, '_onf_sponsors', array_values( $unique ) );
 		}
 		if ( $commit && $r['sponsors'] ) {
+			if ( '' === (string) get_post_meta( $event->ID, '_onf_before_sponsors', true ) ) {
+				update_post_meta( $event->ID, '_onf_before_sponsors', wp_slash( $event->post_content ) ); // The page text before the move.
+			}
 			wp_update_post(
 				array(
 					'ID'           => $event->ID,
@@ -268,7 +271,7 @@ function onf_render_fill_sponsors_tool() {
 		$report = onf_fill_event_sponsors( $commit );
 	}
 	echo '<hr><h2>' . esc_html__( 'Fill event sponsors from event pages', 'onf-core' ) . '</h2>';
-	echo '<p>' . esc_html__( 'For each event whose Event sponsors box is empty: the logos under an “Event Sponsors” / “Sponsored by” heading in its page move into the box (shown as “Presented by” in the header), and that heading and those logos come out of the page text. Each change is kept as a revision of the event.', 'onf-core' ) . '</p>';
+	echo '<p>' . esc_html__( 'For each event whose Event sponsors box is empty: the logos under an “Event Sponsors” / “Sponsored by” heading in its page move into the box (shown as “Presented by” in the header), and that heading and those logos come out of the page text (the text from before is saved with the event, and events keep revisions).', 'onf-core' ) . '</p>';
 	echo '<form method="post">';
 	wp_nonce_field( 'onf_fill_sponsors' );
 	echo '<button class="button" name="onf_fill_sponsors" value="dry">' . esc_html__( 'Dry run (changes nothing)', 'onf-core' ) . '</button> ';

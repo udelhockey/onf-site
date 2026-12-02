@@ -29,7 +29,7 @@ function onf_register_post_types() {
 				'with_front' => false,
 			),
 			'menu_icon'    => 'dashicons-id-alt',
-			'supports'     => array( 'title', 'editor', 'thumbnail' ),
+			'supports'     => array( 'title', 'editor', 'thumbnail', 'revisions' ),
 		)
 	);
 
@@ -50,7 +50,7 @@ function onf_register_post_types() {
 				'with_front' => false,
 			),
 			'menu_icon'    => 'dashicons-calendar-alt',
-			'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt' ),
+			'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt', 'revisions' ),
 		)
 	);
 
@@ -71,7 +71,7 @@ function onf_register_post_types() {
 				'with_front' => false,
 			),
 			'menu_icon'    => 'dashicons-heart',
-			'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt' ),
+			'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt', 'revisions' ),
 		)
 	);
 
@@ -94,7 +94,7 @@ function onf_register_post_types() {
 				'with_front' => false,
 			),
 			'menu_icon'    => 'dashicons-groups',
-			'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes' ),
+			'supports'     => array( 'title', 'editor', 'thumbnail', 'excerpt', 'page-attributes', 'revisions' ),
 		)
 	);
 }
