@@ -21,4 +21,22 @@ jQuery( function ( $ ) {
 		cell.find( '.onf-reward-thumb' ).empty();
 		$( this ).prop( 'hidden', true );
 	} );
+	// Event sponsors: take a sponsor off (empty rows aren't saved) and change the order (rows save in page order).
+	$( '#onf_event_sponsors' ).on( 'click', '.onf-sponsor-remove', function () {
+		var row = $( this ).closest( 'tr' );
+		row.find( 'input[type=text], input[type=url]' ).val( '' );
+		row.find( 'input[type=hidden]' ).val( 0 );
+		row.find( 'input[type=checkbox]' ).prop( 'checked', false );
+		row.find( '.onf-reward-thumb' ).empty();
+		row.find( '.onf-reward-clear' ).prop( 'hidden', true );
+		row.appendTo( row.parent() );
+	} );
+	$( '#onf_event_sponsors' ).on( 'click', '.onf-sponsor-up', function () {
+		var row = $( this ).closest( 'tr' );
+		row.prev().before( row );
+	} );
+	$( '#onf_event_sponsors' ).on( 'click', '.onf-sponsor-down', function () {
+		var row = $( this ).closest( 'tr' );
+		row.next().after( row );
+	} );
 } );
