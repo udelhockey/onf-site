@@ -25,10 +25,10 @@ Who does what:
 - [x] **Retire GiveWP's old forms everywhere: built in onf-core 0.11.0** (Bob, 2026-11-30). On live, 39 non-player items use GiveWP. The 150 player pages are handled by Player-page donations = ONF.
   - **Event player lists (11 pages)** → redirect to the event page.
   - **Old event pages and posts with a GiveWP "raised" bar (15)**: once GiveWP is off, onf-core draws the same bar with ONF totals, keeping the message and goal. Nothing to do.
-  - **GiveWP system pages (Donation Confirmation + 5 Donor Dashboards)** → move to Trash after GiveWP is off. Redirect their addresses to `/donation/`, since old receipt emails link to them.
+  - **GiveWP system pages (Donation Confirmation + 5 Donor Dashboards)** → move to Trash after GiveWP is off. Redirect their addresses to `/donate/`, since old receipt emails link to them.
   - **Others:**
     - Info Solutions landing pages → their holiday-giving events.
-    - Donate (2021) → `/donation/`.
+    - Old Donate pages (2021 Pre-Draft, 2021 Chowder, Chowder Cup, Pre-Draft — the player-button lists with Ethan Sharp, Noah Barr…) → **Trash** (Bob, 2026-12-02), addresses → `/donate/`.
     - Make Steve Shave keeps its page; its old form turns into nothing, because that fund doesn't take gifts.
     - The Christopher Lavelle page stays as it is; his old form leads to a historical (unpublished) player, so it shows nothing.
   - Any other `[give_form]` left anywhere becomes a "Support <player>" button, or the fund's ONF form. Donor walls and form grids show nothing.
@@ -51,17 +51,18 @@ Who does what:
   /info-solutions-team-holiday-giving-fund/ series:Info Solutions Team Holiday Giving Fund
   /2024-info-solutions-team-fund/ event:2024 Info Solutions Team Holiday Giving Fund
   /2025-info-solutions-team-fund/ event:2025 Info Solutions Team Holiday Giving Fund
-  # Old donate page + GiveWP system pages
-  /2021-pre-draft/donate-2021/ /donation/
-  /chowder-cup/donate/ /donation/
-  /pre-draft/donate/ /donation/
-  /2021-chowder-cup/donate/ /donation/
-  /donation-confirmation/ /donation/
-  /donor-dashboard/ /donation/
-  /donor-dashboard-2/ /donation/
-  /donor-dashboard-3/ /donation/
-  /donor-dashboard-4/ /donation/
-  /donor-dashboard-5/ /donation/
+  # Donate page moved to /donate/ (Bob, 2026-12-02); old donate pages + GiveWP system pages
+  /donation/ /donate/
+  /2021-pre-draft/donate-2021/ /donate/
+  /chowder-cup/donate/ /donate/
+  /pre-draft/donate/ /donate/
+  /2021-chowder-cup/donate/ /donate/
+  /donation-confirmation/ /donate/
+  /donor-dashboard/ /donate/
+  /donor-dashboard-2/ /donate/
+  /donor-dashboard-3/ /donate/
+  /donor-dashboard-4/ /donate/
+  /donor-dashboard-5/ /donate/
   ```
   Check the series name under Events → Series after grouping, and the event names after the migration (fix the line if a name differs).
 - [ ] **Delete the staging test gifts and test page** (test-mode only). This keeps staging totals matching live for comparison.
@@ -119,7 +120,7 @@ Player pages keep working on GiveWP throughout this section. Visitors see no cha
 - [ ] **Tools → ONF Migration → Staff profiles, About and Staff pages:** 1, 2, 3. Fill teams → From old roster lists, and From GiveWP categories.
 - [ ] **Tools → ONF Migration → Fill event sponsors from event pages** (dry run, then Fill).
 - [ ] **Funds:** publish **General Donation** with "Accepting gifts" ticked, plus an excerpt and image. Leave the other funds as drafts.
-- [ ] **Donate page** (`/donation/`, ID 6): delete the old "Support a Player" and "General Donation" buttons (they point at GiveWP pages); replace with the intro line used on staging: "Every gift funds treatment, counseling, education and support for kids facing health problems, disabilities and illnesses. Back a player in an event that is fundraising now, or give to a fund any time." The event and fund cards below come from the template.
+- [ ] **Donate page** (ID 6, now `/donate/`): delete the old "Support a Player" and "General Donation" buttons (they point at GiveWP pages); replace with the intro line used on staging: "Every gift funds treatment, counseling, education and support for kids facing health problems, disabilities and illnesses. Back a player in an event that is fundraising now, or give to a fund any time." The event and fund cards below come from the template.
 - [ ] **Rewards / Show on player pages / suggested amounts:** only needed for an event that's open. Set them when the next event is created.
 - [ ] Review Players → From registration (should be empty right after install).
 
@@ -135,7 +136,7 @@ Player pages keep working on GiveWP throughout this section. Visitors see no cha
   - About `/about/`
   - Contact `/contact-us/`
   - Add 20 Something Hockey `/20s/` back if wanted; it isn't in the staging menu right now.
-- [ ] Pages → **Donate** (`/donation/`) → Template **Donate page**.
+- [ ] Pages → **Donate** (ID 6) → Template **Donate page**, and **slug `donate`** (address `/donate/`; was `/donation/`, Bob 2026-12-02). Trash the four old Donate pages first (pre-draft, chowder-cup, 2021-pre-draft, 2021-chowder-cup) — today live's `/donate/` lands on the old Pre-Draft one. Footer link and header button already point at /donate/.
 - [ ] Templates → Theme Builder (Elementor) → set **"player -general"** and the other Theme Builder templates (including the "ONF Header") to **Draft**.
 - [ ] Gifts → Settings → **Player-page donations = ONF**. Old GiveWP forms disappear from player pages; the ONF Donate block shows.
 - [ ] Paste the **redirect list** (section 1) into Gifts → Settings → Old addresses. Every line should resolve once the past events are published.

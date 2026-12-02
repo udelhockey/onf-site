@@ -34,7 +34,7 @@
 
 			<!-- wp:navigation {"overlayMenu":"never","layout":{"type":"flex","orientation":"vertical"},"style":{"spacing":{"blockGap":"var:preset|spacing|10"}}} -->
 			<!-- wp:navigation-link {"label":"Events","url":"/events/","kind":"custom","isTopLevelLink":true} /-->
-			<!-- wp:navigation-link {"label":"Donate","url":"/donation/","kind":"custom","isTopLevelLink":true} /-->
+			<!-- wp:navigation-link {"label":"Donate","url":"/donate/","kind":"custom","isTopLevelLink":true} /-->
 			<!-- wp:navigation-link {"label":"About","url":"/about/","kind":"custom","isTopLevelLink":true} /-->
 			<!-- wp:navigation-link {"label":"Sponsors","url":"/sponsors/","kind":"custom","isTopLevelLink":true} /-->
 			<!-- wp:navigation-link {"label":"Contact","url":"/contact-us/","kind":"custom","isTopLevelLink":true} /-->

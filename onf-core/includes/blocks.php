@@ -305,7 +305,7 @@ function onf_query_events( array $statuses, int $series = 0 ) {
 }
 
 /**
- * The URL of the Donate page: the page using the theme's "Donate page" template, else /donation/ (today's page).
+ * The URL of the Donate page: the page using the theme's "Donate page" template, else /donate/ (Bob, 2026-12-02; was /donation/).
  */
 function onf_donate_page_url() {
 	$pages = get_posts(
@@ -321,8 +321,9 @@ function onf_donate_page_url() {
 	if ( $pages ) {
 		return get_permalink( $pages[0] );
 	}
-	$page = get_page_by_path( 'donation' );
-	return $page ? get_permalink( $page ) : home_url( '/donation/' );
+	$page = get_page_by_path( 'donate' );
+	$page = $page ? $page : get_page_by_path( 'donation' );
+	return $page ? get_permalink( $page ) : home_url( '/donate/' );
 }
 
 /**

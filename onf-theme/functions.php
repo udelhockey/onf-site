@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ONF_THEME_VERSION', '0.1.10' );
+define( 'ONF_THEME_VERSION', '0.1.11' );
 
 add_action(
 	'wp_enqueue_scripts',
@@ -82,10 +82,10 @@ function onf_theme_owns_request() {
 }
 
 /**
- * Where Donate buttons go: the page using the "Donate page" template (via ONF Core), else /donation/.
+ * Where Donate buttons go: the page using the "Donate page" template (via ONF Core), else /donate/.
  */
 function onf_theme_donate_url() {
-	return function_exists( 'onf_donate_page_url' ) ? onf_donate_page_url() : home_url( '/donation/' );
+	return function_exists( 'onf_donate_page_url' ) ? onf_donate_page_url() : home_url( '/donate/' );
 }
 
 // Gallery style for photo pages: same-size thumbnails that never stretch; a click opens the full photo.

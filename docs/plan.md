@@ -34,7 +34,7 @@ Rebuild opennetfoundation.org as a clean, standards-driven WordPress site, and s
 
 ## Phase 2 + donations step 3 decisions (Bob, 2026-10-07)
 - **Theme:** `onf-theme` block theme; `theme.json` holds palette (brand guide), Exo + Roboto (bundled in the theme, no Google Fonts call), type scale, spacing, 4px buttons. Header = compact reversed lockup on navy + navigation + **Donate button**; footer = navy with address, EIN, links, foundation total.
-- **Menu:** no more long "Past events" dropdown. Events · 20 Something Hockey · About · Sponsors · Contact (`/contact-us/`) + **Donate button**. **Events** → `/events/` (event archive): events happening now first, then **past events as a card grid with total raised per event**. Donate button → the existing `/donation/` page, switched to the theme's **Donate page** template (events and funds taking gifts). Not by page address: staging has three old pages called "donate".
+- **Menu:** no more long "Past events" dropdown. Events · 20 Something Hockey · About · Sponsors · Contact (`/contact-us/`) + **Donate button**. **Events** → `/events/` (event archive): events happening now first, then **past events as a card grid with total raised per event**. Donate button → the Donate page (ID 6; address **`/donate/`** since 2026-12-02, was `/donation/` → redirected), switched to the theme's **Donate page** template (events and funds taking gifts). Not by page address: staging has three old pages called "donate".
 - **"Raised since 2015"** — foundation total counts from the first gift year (2015).
 - **Donor board defaults:** current (latest) event, amounts **on**, messages **on**.
 - **Classic Editor deactivated on staging** (Bob) — pages and templates use the block editor.
