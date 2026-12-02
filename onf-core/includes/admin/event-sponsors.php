@@ -48,7 +48,7 @@ function onf_render_event_sponsors_box( WP_Post $post ) {
 	echo '<table class="widefat striped" style="max-width:720px"><tbody>';
 	for ( $i = 0; $i < ONF_SPONSOR_ROWS; $i++ ) {
 		$current = $picked[ $i ] ?? 0;
-		echo '<tr><td style="width:70px">' . ( $current && has_post_thumbnail( $current ) ? get_the_post_thumbnail( $current, array( 60, 30 ), array( 'style' => 'max-height:30px;width:auto;max-width:60px' ) ) : '' ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core image markup.
+		echo '<tr><td style="width:70px">' . ( $current && has_post_thumbnail( $current ) ? get_the_post_thumbnail( $current, 'medium', array( 'style' => 'display:block;max-height:30px;width:auto;height:auto;max-width:60px;object-fit:contain' ) ) : '' ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core image markup.
 		printf( '<select name="onf_sponsors[%d][sponsor]" aria-label="%s" style="min-width:18em"><option value="0">—</option>', (int) $i, esc_attr__( 'Sponsor', 'onf-core' ) );
 		foreach ( $sponsors as $sp ) {
 			printf( '<option value="%d"%s>%s%s</option>', (int) $sp->ID, selected( $current, $sp->ID, false ), esc_html( $sp->post_title ), 'publish' === $sp->post_status ? '' : esc_html__( ' (draft, not shown)', 'onf-core' ) );

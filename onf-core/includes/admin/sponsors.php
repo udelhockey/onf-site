@@ -36,7 +36,7 @@ add_action(
 		);
 		switch ( $col ) {
 			case 'onf_logo':
-				$img = get_the_post_thumbnail( $id, array( 90, 45 ), array( 'style' => 'max-height:45px;width:auto;max-width:90px' ) );
+				$img = get_the_post_thumbnail( $id, 'medium', array( 'style' => 'display:block;max-height:45px;width:auto;height:auto;max-width:90px;object-fit:contain' ) );
 				echo $img ? ( get_post_meta( $id, 'dark', true ) ? '<span style="display:inline-block;background:#0c2a3b;padding:3px">' . $img . '</span>' : $img ) : '—'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core image markup.
 				break;
 			case 'onf_status':
