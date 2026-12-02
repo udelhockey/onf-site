@@ -35,6 +35,7 @@ add_action(
 			'people'           => 'onf_render_people_block',
 			'person-details'   => 'onf_render_person_details_block',
 			'roster-table'     => 'onf_render_roster_table_block',
+			'event-sponsors'   => 'onf_render_event_sponsors_block',
 		);
 		foreach ( $callbacks as $dir => $callback ) {
 			register_block_type( ONF_CORE_DIR . 'blocks/' . $dir, array( 'render_callback' => $callback ) );
@@ -1427,3 +1428,30 @@ footer{margin-top:20px;color:#7A7A7A;font-size:12px}
 		exit;
 	}
 );
+
+/*
+ * ------------------------------------------------------------------------------------------------
+ * Event sponsors ("Presented by" logos in the event header; set in the event's Event sponsors box).
+ * ------------------------------------------------------------------------------------------------
+ */
+function onf_event_sponsors( int $event ) {
+	$saved = get_post_meta( $event, '_onf_sponsors', true );
+	return is_array( $saved ) ? array_values( $saved ) : array();
+}
+
+function onf_render_event_sponsors_block( $a, $content = '', $block = null ) {
+	$post  = $block ? onf_block_post_id( $block ) : 0;
+	$event = ! empty( $a['event'] ) ? (int) $a['event'] : ( 'onf_event' === get_post_type( $post ) ? $post : 0 );
+	$list  = $event ? onf_event_sponsors( $event ) : array();
+	if ( ! $list ) {
+		return onf_block_note( __( 'Event sponsors: add logos in the event’s Event sponsors box.', 'onf-core' ) );
+	}
+	$label = '' !== trim( (string) ( $a['label'] ?? '' ) ) ? $a['label'] : __( 'Presented by', 'onf-core' );
+	$html  = '<p class="onf-event-sponsors__label">' . esc_html( $label ) . '</p><ul class="onf-event-sponsors__list">';
+	foreach ( $list as $s ) {
+		$img = $s['image'] ? wp_get_attachment_image( (int) $s['image'], 'medium', false, array( 'alt' => $s['name'], 'class' => 'onf-event-sponsors__img' ) ) : '<span class="onf-event-sponsors__name">' . esc_html( $s['name'] ) . '</span>';
+		$img = $s['url'] ? '<a href="' . esc_url( $s['url'] ) . '" target="_blank" rel="noopener" title="' . esc_attr( $s['name'] ) . '">' . $img . '</a>' : $img;
+		$html .= '<li class="onf-event-sponsors__item' . ( ! empty( $s['dark'] ) ? ' is-dark' : '' ) . '">' . $img . '</li>';
+	}
+	return onf_block_wrap( 'onf-event-sponsors', $html . '</ul>' );
+}

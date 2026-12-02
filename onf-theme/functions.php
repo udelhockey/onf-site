@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ONF_THEME_VERSION', '0.1.8' );
+define( 'ONF_THEME_VERSION', '0.1.9' );
 
 add_action(
 	'wp_enqueue_scripts',

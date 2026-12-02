@@ -3,7 +3,7 @@ Theme Name: ONF
 Theme URI: https://opennetfoundation.org
 Author: Madkel
 Description: Block theme for the Open Net Foundation. Colors, type and spacing live in theme.json (brand guide v1.1). Pairs with the ONF Core plugin for players, events, funds and donations.
-Version: 0.1.8
+Version: 0.1.9
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
@@ -214,4 +214,28 @@ main:focus {
 .onf-person-hero .onf-person__links a,
 .onf-person-hero .onf-person__back a {
 	color: var(--wp--preset--color--ice);
+}
+
+/* Event page: details (2/3) beside the Top fundraisers list (1/3), which stays in view while scrolling on
+   wide screens. A column or section with nothing in it disappears (photo years, events without players). */
+@media (min-width: 782px) {
+	.onf-event-aside .onf-leaderboard {
+		position: sticky;
+		top: var(--wp--preset--spacing--40);
+	}
+}
+.onf-event-aside .onf-leaderboard__heading {
+	font-size: var(--wp--preset--font-size--large);
+	margin-top: 0;
+}
+.onf-event-columns:not(:has(.onf-event-aside *)) > .onf-event-main {
+	flex-basis: 100% !important;
+}
+.onf-event-aside:not(:has(*)),
+.onf-roster-section:not(:has(.onf-roster-table-wrap)),
+.onf-donor-section:not(:has(li)) {
+	display: none;
+}
+.onf-event-main > :first-child {
+	margin-top: 0;
 }

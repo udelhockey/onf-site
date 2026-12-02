@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "onf/event-sponsors",
+	"title": "Event sponsors",
+	"icon": "megaphone",
+	"description": "An event's sponsor logos (“Presented by”), from the event's Event sponsors box.",
+	"category": "onf",
+	"keywords": [ "sponsors", "logos", "presented by" ],
+	"textdomain": "onf-core",
+	"attributes": {
+		"event": { "type": "integer", "default": 0 },
+		"label": { "type": "string", "default": "Presented by" }
+	},
+	"usesContext": [ "postId", "postType" ],
+	"supports": { "html": false, "align": [ "wide", "full" ], "spacing": { "margin": true } },
+	"editorScript": "onf-blocks-editor",
+	"style": "onf-blocks"
+}

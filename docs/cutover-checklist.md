@@ -117,6 +117,7 @@ Player pages keep working on GiveWP throughout this section. Visitors see no cha
 - [ ] **Tools → ONF Migration → Turn old photo pages into past events:** dry run, then Create events. It turns 2004–2009 Photos into six published, Closed events in no series with no totals, with a photo grid and card image. Their old addresses are added to Old addresses.
 - [ ] **Tools → ONF Migration → Rebuild the Sponsors page**, then **Retire it** (the "Open Net Foundation" stub).
 - [ ] **Tools → ONF Migration → Staff profiles, About and Staff pages:** 1, 2, 3. Fill teams → From old roster lists, and From GiveWP categories.
+- [ ] **Tools → ONF Migration → Fill event sponsors from event pages** (dry run, then Fill).
 - [ ] **Funds:** publish **General Donation** with "Accepting gifts" ticked, plus an excerpt and image. Leave the other funds as drafts.
 - [ ] **Rewards / Show on player pages / suggested amounts:** only needed for an event that's open. Set them when the next event is created.
 - [ ] Review Players → From registration (should be empty right after install).

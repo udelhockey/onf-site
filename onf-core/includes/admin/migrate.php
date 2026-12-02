@@ -130,6 +130,7 @@ function onf_render_migration_page() {
 		onf_render_photo_pages_tool();
 		onf_render_sponsors_page_tool();
 		onf_render_fill_teams_tool();
+		onf_render_fill_sponsors_tool();
 		onf_render_about_staff_tool();
 		?>
 	</div>

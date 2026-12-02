@@ -390,6 +390,15 @@
 		save: noSave,
 	} );
 
+	registerBlockType( 'onf/event-sponsors', {
+		edit: edit( function ( props ) {
+			return panel( __( 'Event sponsors', 'onf-core' ), [
+				text( props, 'label', __( 'Label', 'onf-core' ) ),
+			] );
+		} ),
+		save: noSave,
+	} );
+
 	registerBlockType( 'onf/people', {
 		edit: edit( function ( props ) {
 			return panel( __( 'Staff', 'onf-core' ), [

@@ -3,9 +3,9 @@
  */
 jQuery( function ( $ ) {
 	'use strict';
-	$( '#onf_event_rewards' ).on( 'click', '.onf-reward-pick', function () {
+	$( '#onf_event_rewards, #onf_event_sponsors' ).on( 'click', '.onf-reward-pick', function () {
 		var cell = $( this ).closest( '.onf-reward-image' );
-		var frame = wp.media( { title: 'Reward picture', library: { type: 'image' }, multiple: false } );
+		var frame = wp.media( { title: $( this ).closest( '#onf_event_sponsors' ).length ? 'Sponsor logo' : 'Reward picture', library: { type: 'image' }, multiple: false } );
 		frame.on( 'select', function () {
 			var img = frame.state().get( 'selection' ).first().toJSON();
 			var src = ( img.sizes && img.sizes.thumbnail ? img.sizes.thumbnail.url : img.url );
@@ -15,7 +15,7 @@ jQuery( function ( $ ) {
 		} );
 		frame.open();
 	} );
-	$( '#onf_event_rewards' ).on( 'click', '.onf-reward-clear', function () {
+	$( '#onf_event_rewards, #onf_event_sponsors' ).on( 'click', '.onf-reward-clear', function () {
 		var cell = $( this ).closest( '.onf-reward-image' );
 		cell.find( 'input[type=hidden]' ).val( 0 );
 		cell.find( '.onf-reward-thumb' ).empty();

@@ -915,3 +915,57 @@ a.onf-leader__name:hover {
 .onf-person__back {
 	margin-top: var(--wp--preset--spacing--40);
 }
+
+/* Event sponsors: "Presented by" logos in the event header (white tiles, so any logo reads on navy). */
+.onf-event-sponsors {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 20px;
+}
+.onf-event-sponsors__label {
+	margin: 0;
+	font-size: var(--wp--preset--font-size--small);
+	text-transform: uppercase;
+	letter-spacing: 1.5px;
+	opacity: 0.85;
+}
+.onf-event-sponsors__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+.onf-event-sponsors__item {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 64px;
+	min-width: 110px;
+	padding: 8px 14px;
+	background: var(--wp--preset--color--white);
+	border-radius: 6px;
+	box-sizing: border-box;
+}
+.onf-event-sponsors__item.is-dark {
+	background: var(--wp--preset--color--navy);
+	outline: 1px solid rgb(255 255 255 / 0.25);
+}
+.onf-event-sponsors__item a {
+	display: flex;
+	align-items: center;
+	height: 100%;
+}
+.onf-event-sponsors__img {
+	max-height: 48px;
+	max-width: 160px;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+}
+.onf-event-sponsors__name {
+	font-weight: 700;
+	color: var(--wp--preset--color--navy);
+}
