@@ -164,14 +164,14 @@ function onf_render_player_events_box( WP_Post $post ) {
 			printf(
 				'<tr><td><a href="%1$s">%2$s</a></td>
 				<td><input type="number" step="any" min="0" name="onf_entry[%3$d][goal]" value="%4$s" style="width:8em"></td>
-				<td><input type="text" name="onf_entry[%3$d][sponsor]" value="%5$s" class="regular-text"></td>
+				<td>%5$s</td>
 				<td>%6$s</td>
 				<td><input type="checkbox" name="onf_entry[%3$d][remove]" value="1" aria-label="%7$s"></td></tr>',
 				esc_url( get_edit_post_link( $eid ) ),
 				esc_html( $entry->event_title ),
 				$eid,
 				esc_attr( null === $entry->goal ? '' : 0 + $entry->goal ),
-				esc_attr( $entry->sponsor ),
+				onf_sponsor_select( 'onf_entry[' . $eid . '][sponsor]', (string) $entry->sponsor, '', '' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside.
 				esc_html( onf_money( onf_player_total( $post->ID, $eid ) ) ),
 				/* translators: %s: event name */
 				esc_attr( sprintf( __( 'Remove from %s', 'onf-core' ), $entry->event_title ) )

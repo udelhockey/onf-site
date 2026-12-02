@@ -288,3 +288,51 @@ function onf_sponsor_tile( ?array $s, string $class ) {
 	}
 	return '<li class="' . esc_attr( $class ) . ( ! empty( $s['dark'] ) ? ' is-dark' : '' ) . '">' . $inner . '</li>';
 }
+
+/**
+ * A dropdown of sponsors for a player's sponsor (saved as the sponsor's name, the same text registration
+ * sends). A saved name that isn't a sponsor yet stays selected until it's changed.
+ */
+function onf_sponsor_select( string $name, string $value, string $id = '', string $class = 'widefat' ) {
+	static $sponsors = null;
+	if ( null === $sponsors ) {
+		$sponsors = get_posts(
+			array(
+				'post_type'      => 'onf_sponsor',
+				'post_status'    => array( 'publish', 'draft' ),
+				'posts_per_page' => -1,
+				'orderby'        => 'title',
+				'order'          => 'ASC',
+			)
+		);
+	}
+	$value   = onf_is_sponsor_placeholder( $value ) ? '' : trim( html_entity_decode( $value, ENT_QUOTES ) );
+	$current = '' !== $value ? onf_find_sponsor( $value ) : 0;
+	$html    = '<select name="' . esc_attr( $name ) . '"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ' class="' . esc_attr( $class ) . '"><option value="">' . esc_html__( '— None —', 'onf-core' ) . '</option>';
+	if ( '' !== $value && ! $current ) {
+		/* translators: %s: typed company name */
+		$html .= '<option value="' . esc_attr( $value ) . '" selected>' . esc_html( sprintf( __( '%s (typed, not a sponsor yet)', 'onf-core' ), $value ) ) . '</option>';
+	}
+	foreach ( $sponsors as $sp ) {
+		$title = html_entity_decode( $sp->post_title, ENT_QUOTES );
+		$html .= '<option value="' . esc_attr( $title ) . '"' . selected( $current, $sp->ID, false ) . '>' . esc_html( $title . ( 'publish' === $sp->post_status ? '' : __( ' (draft)', 'onf-core' ) ) ) . '</option>';
+	}
+	return $html . '</select>';
+}
+
+// Renaming a sponsor keeps the old name as another spelling, so players saved with it stay linked.
+add_action(
+	'post_updated',
+	static function ( $id, $after, $before ) {
+		if ( 'onf_sponsor' !== $after->post_type || '' === trim( $before->post_title ) || $before->post_title === $after->post_title || 'auto-draft' === $before->post_status ) {
+			return;
+		}
+		$have = array_filter( array_map( 'trim', preg_split( '/\R/', (string) get_post_meta( $id, 'aliases', true ) ) ) );
+		if ( ! in_array( $before->post_title, $have, true ) ) {
+			$have[] = $before->post_title;
+			update_post_meta( $id, 'aliases', implode( "\n", $have ) );
+		}
+	},
+	10,
+	3
+);

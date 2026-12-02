@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Field definitions per post type, grouped into meta boxes.
- * Field: key => [ label, type, (options) ]. Types: text, number, date, email, tel, textarea, select, checkbox.
+ * Field: key => [ label, type, (options) ]. Types: text, number, date, email, tel, textarea, select, checkbox, sponsor (dropdown of Sponsors, saved as the name).
  */
 function onf_field_groups() {
 	return array(
@@ -31,7 +31,7 @@ function onf_field_groups() {
 					'current_team'      => array( __( 'Current team', 'onf-core' ), 'text' ),
 					'last_team'         => array( __( 'Last team', 'onf-core' ), 'text' ),
 					'favorite_nhl_team' => array( __( 'Favorite NHL team', 'onf-core' ), 'text' ),
-					'sponsor'           => array( __( 'Sponsor / company', 'onf-core' ), 'text' ),
+					'sponsor'           => array( __( 'Sponsor (add new ones under Sponsors)', 'onf-core' ), 'sponsor' ),
 					'ep_id'             => array( __( 'EliteProspects ID (the number in their EliteProspects address)', 'onf-core' ), 'number' ),
 				),
 			),
@@ -171,7 +171,9 @@ function onf_render_fields( WP_Post $post, array $fields, string $group_id ) {
 			continue;
 		}
 		printf( '<label for="%s"><strong>%s</strong></label><br>', esc_attr( $id ), esc_html( $label ) );
-		if ( 'select' === $type ) {
+		if ( 'sponsor' === $type ) {
+			echo onf_sponsor_select( $name, (string) $value, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside.
+		} elseif ( 'select' === $type ) {
 			printf( '<select id="%s" name="%s" class="widefat"><option value="">—</option>', esc_attr( $id ), esc_attr( $name ) );
 			foreach ( $field[2] as $option => $option_label ) {
 				printf( '<option value="%s" %s>%s</option>', esc_attr( $option ), selected( $value, $option, false ), esc_html( $option_label ) );
