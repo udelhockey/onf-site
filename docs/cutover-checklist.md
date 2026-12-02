@@ -119,6 +119,7 @@ Player pages keep working on GiveWP throughout this section. Visitors see no cha
 - [ ] **Tools → ONF Migration → Staff profiles, About and Staff pages:** 1, 2, 3. Fill teams → From old roster lists, and From GiveWP categories.
 - [ ] **Tools → ONF Migration → Fill event sponsors from event pages** (dry run, then Fill).
 - [ ] **Funds:** publish **General Donation** with "Accepting gifts" ticked, plus an excerpt and image. Leave the other funds as drafts.
+- [ ] **Donate page** (`/donation/`, ID 6): delete the old "Support a Player" and "General Donation" buttons (they point at GiveWP pages); replace with the intro line used on staging: "Every gift funds treatment, counseling, education and support for kids facing health problems, disabilities and illnesses. Back a player in an event that is fundraising now, or give to a fund any time." The event and fund cards below come from the template.
 - [ ] **Rewards / Show on player pages / suggested amounts:** only needed for an event that's open. Set them when the next event is created.
 - [ ] Review Players → From registration (should be empty right after install).
 
