@@ -36,6 +36,7 @@ add_action(
 			'person-details'   => 'onf_render_person_details_block',
 			'roster-table'     => 'onf_render_roster_table_block',
 			'event-sponsors'   => 'onf_render_event_sponsors_block',
+			'sponsor-logos'    => 'onf_render_sponsor_logos_block',
 		);
 		foreach ( $callbacks as $dir => $callback ) {
 			register_block_type( ONF_CORE_DIR . 'blocks/' . $dir, array( 'render_callback' => $callback ) );
@@ -883,6 +884,14 @@ function onf_render_player_profile_block( $a, $content, $block ) {
 			}
 			return '<div class="onf-player-backdrop" aria-hidden="true" style="' . esc_attr( '--onf-watermark:url("' . esc_url( (string) wp_get_attachment_image_url( $mark, 'large' ) ) . '")' ) . '"><span class="onf-player-backdrop__mark"></span></div>';
 
+		case 'sponsor':
+			// "Sponsored by" card above Supporters (Bob, 2026-12-02): the sponsor's logo, linked to their website.
+			$s = onf_player_shows( $player, 'sponsor' ) ? onf_player_sponsor( $player ) : null;
+			if ( ! $s ) {
+				return '';
+			}
+			return onf_block_wrap( 'onf-player-sponsor', '<p class="onf-player-sponsor__label">' . esc_html__( 'Sponsored by', 'onf-core' ) . '</p><ul class="onf-player-sponsor__list">' . onf_sponsor_tile( $s, 'onf-player-sponsor__item' ) . '</ul>' );
+
 		case 'photo':
 			$thumb = (int) get_post_thumbnail_id( $player );
 			$logo  = $thumb && onf_is_logo_image( $thumb );
@@ -920,7 +929,6 @@ function onf_render_player_profile_block( $a, $content, $block ) {
 				'current_team'      => array( __( 'Current team', 'onf-core' ), $meta( 'current_team' ) ),
 				'last_team'         => array( __( 'Last team', 'onf-core' ), $meta( 'last_team' ) ),
 				'favorite_nhl_team' => array( __( 'Favorite NHL team', 'onf-core' ), $meta( 'favorite_nhl_team' ) ),
-				'sponsor'           => array( __( 'Sponsored by', 'onf-core' ), $meta( 'sponsor' ) ),
 			);
 			$facts  = array();
 			foreach ( $values as $item => $pair ) {
@@ -1461,9 +1469,30 @@ footer{margin-top:20px;color:#7A7A7A;font-size:12px}
  * Event sponsors ("Presented by" logos in the event header; set in the event's Event sponsors box).
  * ------------------------------------------------------------------------------------------------
  */
+/**
+ * The event's sponsors for display: [ sponsor, name, image, url, dark ] each. Rows point at a Sponsor
+ * (unpublished ones are skipped); rows saved before Sponsors existed hold their own logo/name/website.
+ */
 function onf_event_sponsors( int $event ) {
 	$saved = get_post_meta( $event, '_onf_sponsors', true );
-	return is_array( $saved ) ? array_values( $saved ) : array();
+	$out   = array();
+	foreach ( is_array( $saved ) ? $saved : array() as $row ) {
+		if ( ! empty( $row['sponsor'] ) ) {
+			$data = onf_sponsor_data( (int) $row['sponsor'] );
+			if ( $data ) {
+				$out[] = $data;
+			}
+		} elseif ( ! empty( $row['image'] ) || ! empty( $row['name'] ) ) {
+			$out[] = array(
+				'sponsor' => 0,
+				'image'   => (int) ( $row['image'] ?? 0 ),
+				'name'    => (string) ( $row['name'] ?? '' ),
+				'url'     => (string) ( $row['url'] ?? '' ),
+				'dark'    => empty( $row['dark'] ) ? 0 : 1,
+			);
+		}
+	}
+	return $out;
 }
 
 function onf_render_event_sponsors_block( $a, $content = '', $block = null ) {

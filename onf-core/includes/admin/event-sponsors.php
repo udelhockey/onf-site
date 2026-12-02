@@ -1,7 +1,8 @@
 <?php
 /**
  * Event sponsors (Bob, 2026-12-02: get event sponsors above the fold). Event edit screen → "Event sponsors":
- * logo (Media Library), name, website, light-logo-on-dark. Shown as "Presented by" logos in the event header.
+ * pick Sponsors (logo, website and dark setting live with each sponsor, see sponsors.php), in order.
+ * Shown as "Presented by" logos in the event header.
  * Tools → ONF Migration → "Fill event sponsors from event pages" moves the logos under an old page's
  * "Event Sponsors" heading into this box.
  */
@@ -19,36 +20,49 @@ add_action(
 
 function onf_render_event_sponsors_box( WP_Post $post ) {
 	wp_nonce_field( 'onf_save_sponsors', 'onf_sponsors_nonce' );
-	$sponsors = onf_event_sponsors( $post->ID );
-	echo '<p class="description">' . esc_html__( 'Shown as “Presented by” logos at the top of the event page. Logo from the Media Library; the website opens in a new tab. Tick “Dark” for a white logo. “Remove” takes the sponsor off this event; the arrows change the order. Save the event to keep changes.', 'onf-core' ) . '</p>';
-	echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Logo', 'onf-core' ) . '</th><th>' . esc_html__( 'Name', 'onf-core' ) . '</th><th>' . esc_html__( 'Website', 'onf-core' ) . '</th><th>' . esc_html__( 'Dark', 'onf-core' ) . '</th><th><span class="screen-reader-text">' . esc_html__( 'Order and remove', 'onf-core' ) . '</span></th></tr></thead><tbody>';
+	$saved    = get_post_meta( $post->ID, '_onf_sponsors', true );
+	$picked   = array();
+	foreach ( is_array( $saved ) ? $saved : array() as $row ) {
+		$id = onf_sponsor_id_from_row( (array) $row, false );
+		if ( $id ) {
+			$picked[] = $id;
+		}
+	}
+	$sponsors = get_posts(
+		array(
+			'post_type'      => 'onf_sponsor',
+			'post_status'    => array( 'publish', 'draft' ),
+			'posts_per_page' => -1,
+			'orderby'        => 'title',
+			'order'          => 'ASC',
+		)
+	);
+	echo '<p class="description">' . wp_kses(
+		sprintf(
+			/* translators: %s: link to the Sponsors list */
+			__( 'Shown as “Presented by” logos at the top of the event page, in this order. Logos, websites and contacts live with each sponsor (%s); only published sponsors show. The arrows change the order; Save the event to keep changes.', 'onf-core' ),
+			'<a href="' . esc_url( admin_url( 'edit.php?post_type=onf_sponsor' ) ) . '">' . esc_html__( 'Sponsors', 'onf-core' ) . '</a>'
+		),
+		array( 'a' => array( 'href' => array() ) )
+	) . '</p>';
+	echo '<table class="widefat striped" style="max-width:720px"><tbody>';
 	for ( $i = 0; $i < ONF_SPONSOR_ROWS; $i++ ) {
-		$s     = $sponsors[ $i ] ?? array( 'image' => 0, 'name' => '', 'url' => '', 'dark' => 0 );
-		$thumb = $s['image'] ? wp_get_attachment_image( $s['image'], array( 80, 40 ), false, array( 'style' => 'display:block;max-height:40px;max-width:180px;width:auto;margin-bottom:4px' ) ) : '';
+		$current = $picked[ $i ] ?? 0;
+		echo '<tr><td style="width:70px">' . ( $current && has_post_thumbnail( $current ) ? get_the_post_thumbnail( $current, array( 60, 30 ), array( 'style' => 'max-height:30px;width:auto;max-width:60px' ) ) : '' ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core image markup.
+		printf( '<select name="onf_sponsors[%d][sponsor]" aria-label="%s" style="min-width:18em"><option value="0">—</option>', (int) $i, esc_attr__( 'Sponsor', 'onf-core' ) );
+		foreach ( $sponsors as $sp ) {
+			printf( '<option value="%d"%s>%s%s</option>', (int) $sp->ID, selected( $current, $sp->ID, false ), esc_html( $sp->post_title ), 'publish' === $sp->post_status ? '' : esc_html__( ' (draft, not shown)', 'onf-core' ) );
+		}
+		echo '</select></td>';
 		printf(
-			'<tr><td class="onf-reward-image" style="width:190px"><input type="hidden" name="onf_sponsors[%1$d][image]" value="%2$d"><span class="onf-reward-thumb">%3$s</span> <button type="button" class="button onf-reward-pick">%4$s</button> <button type="button" class="button-link onf-reward-clear"%5$s>%6$s</button></td>'
-			. '<td><input type="text" name="onf_sponsors[%1$d][name]" value="%7$s" class="regular-text" aria-label="%8$s"></td>'
-			. '<td><input type="url" name="onf_sponsors[%1$d][url]" value="%9$s" class="regular-text" placeholder="https://" aria-label="%10$s"></td>'
-			. '<td><input type="checkbox" name="onf_sponsors[%1$d][dark]" value="1"%11$s aria-label="%12$s"></td>'
-			. '<td style="white-space:nowrap"><button type="button" class="button-link onf-sponsor-up" aria-label="%13$s">↑</button> <button type="button" class="button-link onf-sponsor-down" aria-label="%14$s">↓</button> &nbsp;<button type="button" class="button-link button-link-delete onf-sponsor-remove">%15$s</button></td></tr>',
-			(int) $i,
-			(int) $s['image'],
-			$thumb, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core image markup.
-			esc_html__( 'Logo…', 'onf-core' ),
-			$s['image'] ? '' : ' hidden',
-			esc_html__( 'Clear logo', 'onf-core' ),
-			esc_attr( $s['name'] ),
-			esc_attr__( 'Sponsor name', 'onf-core' ),
-			esc_attr( $s['url'] ),
-			esc_attr__( 'Sponsor website', 'onf-core' ),
-			checked( ! empty( $s['dark'] ), true, false ),
-			esc_attr__( 'White logo: show on a dark tile', 'onf-core' ),
+			'<td style="white-space:nowrap"><button type="button" class="button-link onf-sponsor-up" aria-label="%1$s">↑</button> <button type="button" class="button-link onf-sponsor-down" aria-label="%2$s">↓</button> &nbsp;<button type="button" class="button-link button-link-delete onf-sponsor-remove">%3$s</button></td></tr>',
 			esc_attr__( 'Move up', 'onf-core' ),
 			esc_attr__( 'Move down', 'onf-core' ),
 			esc_html__( 'Remove', 'onf-core' )
 		);
 	}
 	echo '</tbody></table>';
+	printf( '<p><a href="%s">%s</a></p>', esc_url( admin_url( 'post-new.php?post_type=onf_sponsor' ) ), esc_html__( 'Add a new sponsor', 'onf-core' ) );
 }
 
 add_action(
@@ -64,18 +78,10 @@ add_action(
 		$in   = isset( $_POST['onf_sponsors'] ) ? (array) wp_unslash( $_POST['onf_sponsors'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized below.
 		$save = array();
 		foreach ( $in as $row ) {
-			$image = absint( $row['image'] ?? 0 );
-			$image = $image && wp_attachment_is_image( $image ) ? $image : 0;
-			$name  = sanitize_text_field( $row['name'] ?? '' );
-			if ( ! $image && '' === $name ) {
-				continue;
+			$id = absint( $row['sponsor'] ?? 0 );
+			if ( $id && 'onf_sponsor' === get_post_type( $id ) && ! in_array( $id, wp_list_pluck( $save, 'sponsor' ), true ) ) {
+				$save[] = array( 'sponsor' => $id );
 			}
-			$save[] = array(
-				'image' => $image,
-				'name'  => $name,
-				'url'   => esc_url_raw( $row['url'] ?? '' ),
-				'dark'  => empty( $row['dark'] ) ? 0 : 1,
-			);
 		}
 		if ( $save ) {
 			update_post_meta( $post_id, '_onf_sponsors', $save );
@@ -250,7 +256,14 @@ function onf_fill_event_sponsors( bool $commit ) {
 		}
 		$report[ $event->post_title ] = wp_list_pluck( $unique, 'name' );
 		if ( $commit ) {
-			update_post_meta( $event->ID, '_onf_sponsors', array_values( $unique ) );
+			$rows = array();
+			foreach ( $unique as $s ) {
+				$id = onf_sponsor_id_from_row( $s, true ); // The matching Sponsor, or a new one made from the logo.
+				if ( $id && ! in_array( $id, wp_list_pluck( $rows, 'sponsor' ), true ) ) {
+					$rows[] = array( 'sponsor' => $id );
+				}
+			}
+			update_post_meta( $event->ID, '_onf_sponsors', $rows );
 		}
 		if ( $commit && $r['sponsors'] ) {
 			if ( '' === (string) get_post_meta( $event->ID, '_onf_before_sponsors', true ) ) {

@@ -76,6 +76,29 @@ function onf_field_groups() {
 				),
 			),
 		),
+		'onf_sponsor' => array(
+			'onf_sponsor_details' => array(
+				'title'   => __( 'Sponsor details (shown on the site)', 'onf-core' ),
+				'private' => true, // Sponsors aren't in the REST API at all.
+				'fields'  => array(
+					'url'     => array( __( 'Website', 'onf-core' ), 'url' ),
+					'dark'    => array( __( 'White logo: show it on a dark tile', 'onf-core' ), 'checkbox' ),
+					'aliases' => array( __( 'Other spellings of the name, one per line (e.g. “R&R Roofing inc”), so typed names from registration find this sponsor', 'onf-core' ), 'textarea' ),
+				),
+			),
+			'onf_sponsor_crm'     => array(
+				'title'   => __( 'Contact (private, never on the site)', 'onf-core' ),
+				'private' => true,
+				'fields'  => array(
+					'status'         => array( __( 'Status', 'onf-core' ), 'select', onf_sponsor_statuses() ),
+					'contact_name'   => array( __( 'Contact person', 'onf-core' ), 'text' ),
+					'contact_email'  => array( __( 'Email', 'onf-core' ), 'email' ),
+					'contact_phone'  => array( __( 'Phone', 'onf-core' ), 'tel' ),
+					'last_contacted' => array( __( 'Last contacted', 'onf-core' ), 'date' ),
+					'notes'          => array( __( 'Notes (calls, emails, what they said)', 'onf-core' ), 'textarea' ),
+				),
+			),
+		),
 		'onf_fund'  => array(
 			'onf_fund_details' => array(
 				'title'   => __( 'Fund details', 'onf-core' ),

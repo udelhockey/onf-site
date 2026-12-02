@@ -116,9 +116,10 @@ Player pages keep working on GiveWP throughout this section. Visitors see no cha
   - Set every finished event to **Closed**.
   - Fix the migrated event names (e.g. 2018Player → 2018 Face-off for Teen Mental Health).
 - [ ] **Tools → ONF Migration → Turn old photo pages into past events:** dry run, then Create events. It turns 2004–2009 Photos into six published, Closed events in no series with no totals, with a photo grid and card image. Their old addresses are added to Old addresses.
+- [ ] **Tools → ONF Migration → Set up sponsors** (onf-core 0.18.0+). Makes a Sponsor for each of the 29 past sponsors, points Event sponsors boxes at them, clears the registration hint text saved as players' sponsor, and makes draft sponsors for other typed company names. Then Sponsors → open each draft, add logo + website, Publish.
 - [ ] **Tools → ONF Migration → Rebuild the Sponsors page**, then **Retire it** (the "Open Net Foundation" stub).
 - [ ] **Tools → ONF Migration → Staff profiles, About and Staff pages:** 1, 2, 3. Fill teams → From old roster lists, and From GiveWP categories.
-- [ ] **Tools → ONF Migration → Fill event sponsors from event pages** (dry run, then Fill).
+- [ ] **Tools → ONF Migration → Fill event sponsors from event pages** (dry run, then Fill). Run it before or after Set up sponsors: it links each logo it finds to its Sponsor (making one if needed).
 - [ ] **Funds:** publish **General Donation** with "Accepting gifts" ticked, plus an excerpt and image. Leave the other funds as drafts.
 - [ ] **Donate page** (ID 6, now `/donate/`): delete the old "Support a Player" and "General Donation" buttons (they point at GiveWP pages); replace with the intro line used on staging: "Every gift funds treatment, counseling, education and support for kids facing health problems, disabilities and illnesses. Back a player in an event that is fundraising now, or give to a fund any time." The event and fund cards below come from the template.
 - [ ] **Rewards / Show on player pages / suggested amounts:** only needed for an event that's open. Set them when the next event is created.

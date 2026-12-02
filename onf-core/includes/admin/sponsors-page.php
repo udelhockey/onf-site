@@ -87,35 +87,10 @@ function onf_sponsor_logos() {
 }
 
 /**
- * The Sponsors page as blocks (template "Page (wide, no title)").
+ * The Sponsors page as blocks (template "Page (wide, no title)"). The logos come from Sponsors (the
+ * Sponsor logos block), so a new logo or website shows up without rebuilding the page.
  */
-function onf_sponsors_page_content( array $logos ) {
-	$tiles = '';
-	foreach ( $logos as $logo ) {
-		$src  = wp_get_attachment_image_url( $logo['id'], 'medium' );
-		$img  = '<img src="' . esc_url( $src ) . '" alt="' . esc_attr( $logo['name'] ) . '" class="wp-image-' . (int) $logo['id'] . '"/>';
-		$attrs = array(
-			'id'       => (int) $logo['id'],
-			'sizeSlug' => 'medium',
-		);
-		$class = 'wp-block-image size-medium';
-		if ( ! empty( $logo['dark'] ) ) {
-			$attrs['className'] = 'is-style-logo-on-dark';
-			$class             .= ' is-style-logo-on-dark';
-		}
-		if ( $logo['url'] ) {
-			$attrs += array(
-				'linkDestination' => 'custom',
-				'linkTarget'      => '_blank',
-				'rel'             => 'noreferrer noopener',
-				'href'            => $logo['url'],
-			);
-			$img = '<a href="' . esc_url( $logo['url'] ) . '" target="_blank" rel="noreferrer noopener">' . $img . '</a>';
-		} else {
-			$attrs['linkDestination'] = 'none';
-		}
-		$tiles .= "\n<!-- wp:image " . wp_json_encode( $attrs, JSON_UNESCAPED_SLASHES ) . " -->\n<figure class=\"" . $class . "\">" . $img . "</figure>\n<!-- /wp:image -->\n";
-	}
+function onf_sponsors_page_content() {
 	$contact = esc_url( home_url( '/contact-us/' ) );
 	return '<!-- wp:group {"align":"full","className":"is-style-section-navy","style":{"spacing":{"padding":{"top":"var:preset|spacing|70","bottom":"var:preset|spacing|70"}}},"layout":{"type":"constrained"}} -->
 <div class="wp-block-group alignfull is-style-section-navy" style="padding-top:var(--wp--preset--spacing--70);padding-bottom:var(--wp--preset--spacing--70)"><!-- wp:paragraph {"className":"is-style-eyebrow"} -->
@@ -132,9 +107,7 @@ function onf_sponsors_page_content( array $logos ) {
 <!-- /wp:group -->
 
 <!-- wp:group {"align":"full","style":{"spacing":{"padding":{"top":"var:preset|spacing|60","bottom":"var:preset|spacing|60"}}},"layout":{"type":"constrained"}} -->
-<div class="wp-block-group alignfull" style="padding-top:var(--wp--preset--spacing--60);padding-bottom:var(--wp--preset--spacing--60)"><!-- wp:gallery {"imageCrop":false,"linkTo":"none","sizeSlug":"medium","align":"wide","className":"is-style-logo-grid"} -->
-<figure class="wp-block-gallery alignwide has-nested-images columns-default is-style-logo-grid">' . $tiles . '</figure>
-<!-- /wp:gallery --></div>
+<div class="wp-block-group alignfull" style="padding-top:var(--wp--preset--spacing--60);padding-bottom:var(--wp--preset--spacing--60)"><!-- wp:onf/sponsor-logos {"align":"wide"} /--></div>
 <!-- /wp:group -->
 
 <!-- wp:group {"align":"full","className":"is-style-section-cloud","style":{"spacing":{"padding":{"top":"var:preset|spacing|60","bottom":"var:preset|spacing|70"}}},"layout":{"type":"constrained"}} -->
@@ -217,7 +190,7 @@ function onf_render_sponsors_page_tool() {
 	if ( isset( $_POST['onf_sponsors_mode'] ) && check_admin_referer( 'onf_sponsors_page' ) ) {
 		$mode = sanitize_key( wp_unslash( $_POST['onf_sponsors_mode'] ) );
 		if ( 'run' === $mode && $page ) {
-			onf_replace_page_content( $page->ID, onf_sponsors_page_content( onf_sponsor_logos()['found'] ), 'page-wide' );
+			onf_replace_page_content( $page->ID, onf_sponsors_page_content(), 'page-wide' );
 			$notice = __( 'Sponsors page rebuilt.', 'onf-core' );
 		} elseif ( 'undo' === $mode && $page ) {
 			$notice = onf_restore_page_content( $page->ID ) ? __( 'Sponsors page put back as it was.', 'onf-core' ) : __( 'Nothing to put back.', 'onf-core' );
@@ -236,7 +209,7 @@ function onf_render_sponsors_page_tool() {
 	}
 	$logos = onf_sponsor_logos();
 	echo '<hr><h2>' . esc_html__( 'Rebuild the Sponsors page', 'onf-core' ) . '</h2>';
-	echo '<p>' . esc_html__( 'Replaces the old Sponsors page (Elementor) with every past sponsor’s logo in a linked logo grid, plus a “Become a sponsor” section. The old version is kept: “Undo” puts it back.', 'onf-core' ) . '</p>';
+	echo '<p>' . esc_html__( 'Replaces the old Sponsors page (Elementor) with every published sponsor’s logo (from Sponsors in the admin menu, so changes there show up by themselves), plus a “Become a sponsor” section. Run “Set up sponsors” first. The old version is kept: “Undo” puts it back.', 'onf-core' ) . '</p>';
 	if ( $notice ) {
 		echo '<div class="notice notice-success inline"><p>' . esc_html( $notice ) . '</p></div>';
 	}

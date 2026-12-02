@@ -95,6 +95,15 @@ function onf_registration_values( array $fields ) {
 	foreach ( array_diff( array_keys( $v ), array( 'email' ) ) as $k ) {
 		$v[ $k ] = sanitize_text_field( $v[ $k ] );
 	}
+	if ( onf_is_sponsor_placeholder( $v['company'] ) ) {
+		$v['company'] = ''; // The form's hint text ("enter your company name …"), not an answer.
+	}
+	if ( '' !== $v['company'] && ! onf_find_sponsor( $v['company'] ) ) {
+		$new = onf_find_sponsor( $v['company'], true ); // New company: a draft Sponsor for Bob to add a logo to.
+		if ( $new ) {
+			update_post_meta( $new, 'status', 'active' );
+		}
+	}
 	foreach ( array( 'college_class', 'grad_year' ) as $k ) {
 		$v[ $k ] = preg_match( '/(19|20)\d{2}/', $v[ $k ], $m ) ? $m[0] : ''; // "Class of '98" → nothing; "1998" → 1998.
 	}

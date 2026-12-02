@@ -27,6 +27,8 @@ jQuery( function ( $ ) {
 		row.find( 'input[type=text], input[type=url]' ).val( '' );
 		row.find( 'input[type=hidden]' ).val( 0 );
 		row.find( 'input[type=checkbox]' ).prop( 'checked', false );
+		row.find( 'select' ).val( '0' );
+		row.find( 'td:first img' ).remove();
 		row.find( '.onf-reward-thumb' ).empty();
 		row.find( '.onf-reward-clear' ).prop( 'hidden', true );
 		row.appendTo( row.parent() );

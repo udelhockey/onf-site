@@ -339,6 +339,7 @@
 				select( props, 'part', __( 'Part', 'onf-core' ), [
 					{ value: 'backdrop', label: __( 'Header background (faded logo)', 'onf-core' ) },
 					{ value: 'photo', label: __( 'Photo', 'onf-core' ) },
+					{ value: 'sponsor', label: __( 'Sponsored by (sponsor logo card)', 'onf-core' ) },
 					{ value: 'eyebrow', label: __( 'Number · position · current event', 'onf-core' ) },
 					{ value: 'facts', label: __( 'Facts (shoots, hometown, size, teams, sponsor)', 'onf-core' ) },
 					{ value: 'events', label: __( 'Events with totals', 'onf-core' ) },
@@ -396,6 +397,13 @@
 			return panel( __( 'Event sponsors', 'onf-core' ), [
 				text( props, 'label', __( 'Label', 'onf-core' ) ),
 			] );
+		} ),
+		save: noSave,
+	} );
+
+	registerBlockType( 'onf/sponsor-logos', {
+		edit: edit( function () {
+			return panel( __( 'Sponsor logos', 'onf-core' ), [] );
 		} ),
 		save: noSave,
 	} );
