@@ -16,12 +16,8 @@ Who does what:
 
 ## 1. Before cutover day (on staging)
 
-- [ ] **Staging runs the zips that go live:** onf-core **0.10.2** (or later) and onf-theme **0.1.1**.
-- [ ] **Registration hook test** (it has never run on staging; 0 players came from registration).
-  - Create a test event (status Registration open) with its Registration link pointing to the staging page with form 4.
-  - Submit the form twice: once as a new person, once as an existing player with a new phone number.
-  - Check Players → From registration and Gifts → Email log.
-  - Delete the test event afterwards.
+- [x] **Staging runs the zips that go live:** onf-core **0.18.6** and onf-theme **0.1.14** (2026-12-08). WordPress 7.1.5; My WP Login Logo and Custom Post Type UI already removed.
+- [x] **Registration hook test — passed on staging 2026-12-08** (onf-core 0.18.6). Gifts → Settings → Registration form = "Event Registration (#4)" (it was Off on staging; **set it on live too**). Private test page with form 4 + draft test event whose Registration link = that page. Submission 1 (new person): new draft player with position, phone, email, company, favorite team; entry in the test event (matched by page, jersey L); registration email logged (blocked by WP Mail SMTP). Submission 2 (same email, new phone): same player (no duplicate), phone updated, old phone moved to private notes, entry jersey → XL, second email logged. Note: an unknown company on the form makes a draft Sponsor ("Test Company").
 - [x] **Retire GiveWP's old forms everywhere: built in onf-core 0.11.0** (Bob, 2026-11-30). On live, 39 non-player items use GiveWP. The 150 player pages are handled by Player-page donations = ONF.
   - **Event player lists (11 pages)** → redirect to the event page.
   - **Old event pages and posts with a GiveWP "raised" bar (15)**: once GiveWP is off, onf-core draws the same bar with ONF totals, keeping the message and goal. Nothing to do.
