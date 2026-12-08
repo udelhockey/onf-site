@@ -61,7 +61,7 @@ Who does what:
   /donor-dashboard-5/ /donate/
   ```
   Check the series name under Events → Series after grouping, and the event names after the migration (fix the line if a name differs).
-- [ ] **Delete the staging test gifts and test page** (test-mode only). This keeps staging totals matching live for comparison.
+- [x] **Delete the staging test gifts and test page** (test-mode only). Done 2026-12-08: 4 Stripe test gifts, their email log and 3 test-only donors deleted; test page trashed; totals refreshed. This keeps staging totals matching live for comparison.
 - [ ] **Stripe:**
   - Bob can log in to the live Stripe account (opennetfoundation).
   - Optional: ask Stripe about nonprofit pricing, then set the card fee in Gifts → Settings to match.
