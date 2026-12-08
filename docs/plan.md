@@ -147,7 +147,7 @@ Astra theme + Elementor/Elementor Pro (+ Ultimate Addons), Classic Editor plugin
 - [ ] Wordmark font name — ask original designer or run a rendered wordmark through WhatTheFont/Matcherator. Not blocking.
 - [x] Player fields: keep all existing; add favorite NHL team + sponsor.
 - [x] Name-merge list confirmed (Nick/Nicholas Butler = same person).
-- [ ] **Troubleshoot backups (Bob, 2026-12-01): Duplicator Pro scheduled backups always fail** (staging also shows a licence/domain mismatch). Check live: last good backup, error log, storage, PHP limits on SiteGround; make sure SiteGround's own daily backups cover us before cutover.
+- [x] **Backups: Bob made an off-site backup of live (2026-12-08).** Still take a fresh SiteGround backup on cutover day before any change. Earlier note: **Duplicator Pro scheduled backups always fail** (staging also shows a licence/domain mismatch). Check live: last good backup, error log, storage, PHP limits on SiteGround; make sure SiteGround's own daily backups cover us before cutover.
 - [ ] Decide on remaining "decide" plugins: Post Type Switcher, Simple Analytics, SiteGround AI Agent. (Jetpack and iframe deleted on staging 2026-10-05; `onf-core` 0.4.0 replaces the `[iframe]` shortcode for the 73 EliteProspects stats embeds on player pages — EliteProspects only. Delete both on live at cutover, after `onf-core` is active there.)
 - [ ] Ask Stripe about nonprofit discounted pricing.
 - [ ] Favorite NHL team → pick-list of the 32 teams (with step 3 player pages). One-time cleanup maps the free-text values (Flyers / Philly / Flywrs → Philadelphia Flyers); unmatched ones left for Bob.

@@ -65,7 +65,7 @@ Who does what:
 - [ ] **Stripe:**
   - Bob can log in to the live Stripe account (opennetfoundation).
   - Optional: ask Stripe about nonprofit pricing, then set the card fee in Gifts → Settings to match.
-- [ ] **GiveWP licence:** read on live 2026-11-30. GiveWP last saw an active licence on **Nov 22**; its latest check was Nov 28. It has most likely lapsed. The platform fee setting still reads **0%**. Bob: confirm in GiveWP → Licenses. Cut over soon either way, and check Stripe payouts for any fee on gifts made in the meantime.
+- [x] **GiveWP licence: lapsed** (Bob confirmed 2026-12-08). Cut over soon; check Stripe payouts for any GiveWP fee on gifts since Nov 22. Was read on live 2026-11-30: GiveWP last saw an active licence on **Nov 22**; its latest check was Nov 28. It has most likely lapsed. The platform fee setting still reads **0%**. Bob: confirm in GiveWP → Licenses. Cut over soon either way, and check Stripe payouts for any fee on gifts made in the meantime.
 - [ ] **Pick a cutover day:** a quiet weekday, no event open, about 2–3 hours.
 
 ## 2. Cutover day: safety copies first (live)
