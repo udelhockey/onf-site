@@ -73,7 +73,7 @@ function onf_fill_tags( $template, array $tags, $escape = false ) {
 function onf_email_html( $text_html ) {
 	$logo = esc_url( ONF_CORE_URL . 'assets/email-logo.png?v=' . ONF_CORE_VERSION );
 	$name = esc_attr( onf_setting( 'org_name' ) );
-	return '<!doctype html><html><body style="margin:0;padding:24px;background:#f4f6f8;font-family:Helvetica,Arial,sans-serif;color:#1f2933">'
+	return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:24px;background:#f4f6f8;font-family:Helvetica,Arial,sans-serif;color:#1f2933">'
 		. '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">'
 		. '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-top:4px solid #0C2A3B">'
 		. '<tr><td style="padding:24px 32px 8px"><img src="' . $logo . '" alt="' . $name . '" width="300" style="display:block;width:300px;max-width:100%;height:auto"></td></tr>'

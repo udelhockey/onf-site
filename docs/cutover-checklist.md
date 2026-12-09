@@ -16,7 +16,7 @@ Who does what:
 
 ## 1. Already done on staging
 
-- [x] onf-core **0.19.0** and onf-theme **0.1.14** (2026-12-08). WordPress 7.1.5.
+- [x] onf-core **0.20.0** (giving reports) and onf-theme **0.1.14** (2026-12-08). WordPress 7.1.5.
 - [x] Registration hook test passed (2026-12-08). Registration form = Event Registration (#4).
 - [x] Player pages cleaned up (old GiveWP forms, donor lists, EliteProspects embeds, sponsor logos removed; Undo kept). Sponsor fixes: Bryon DuHadaway → DuHadaway Tool & Die; Luxury Hardware = "Jewelry Exchange of Delaware"; Jim Kelly no sponsor.
 - [x] Staging test gifts and test page deleted; totals match live's GiveWP for everything before Oct 14.
@@ -59,6 +59,7 @@ Who does what:
   - Switch to **Live** mode, then **Check the Stripe connection**.
   - Clear the test keys (optional; they do nothing in live mode).
 - [ ] **Registration:** Gifts → Settings → Registration form = Event Registration (#4); "Email each registration to" = bob@ + rroux@.
+- [ ] **Giving reports:** Gifts → Reports: check who gets each report and when (they replace GiveWP's Email Reports). Click "Email the latest one to me" once to see one arrive.
 - [ ] **Search engines:** Settings → Reading → "Discourage search engines" stays **unticked**.
 - [ ] **Redirects:** try a few old addresses: `/donation/`, `/2026-duhadaway-cup/`, `/2024-duhadaway-cup-players/`, `/donor-dashboard/`.
 - [ ] **Real-money test (Bob):** give **$5** from a player page with your own card. The gift lands, the receipt email arrives (with PDF), the player and admin emails arrive, totals update. Then **Refund** it from the Gifts list and check it shows as refunded.
