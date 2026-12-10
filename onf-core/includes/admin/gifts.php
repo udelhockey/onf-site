@@ -156,9 +156,8 @@ class ONF_Gifts_List_Table extends WP_List_Table {
 		}
 		$actions = array( 'edit' => sprintf( '<a href="%s">%s</a>', esc_url( admin_url( 'admin.php?page=onf-gifts&edit=' . (int) $item->id ) ), esc_html__( 'Edit', 'onf-core' ) ) ) + $actions;
 		if ( 'stripe' === $item->source && 'completed' === $item->status && $item->stripe_payment_intent ) {
-			$refund            = wp_nonce_url( admin_url( 'admin-post.php?action=onf_refund_gift&gift=' . (int) $item->id ), 'onf_refund_gift_' . $item->id );
-			$confirm           = esc_js( sprintf( /* translators: %s: amount */ __( 'Refund %s to the donor through Stripe? This cannot be undone.', 'onf-core' ), onf_money( (float) $item->amount + (float) $item->fee_covered ) ) );
-			$actions['refund'] = sprintf( '<a href="%s" class="submitdelete" onclick="return confirm(\'%s\');">%s</a>', esc_url( $refund ), $confirm, esc_html__( 'Refund…', 'onf-core' ) );
+			$refund            = admin_url( 'admin.php?page=onf-gifts&refund=' . (int) $item->id );
+			$actions['refund'] = sprintf( '<a href="%s" class="submitdelete">%s</a>', esc_url( $refund ), esc_html__( 'Refund…', 'onf-core' ) );
 			unset( $actions['refunded'] ); // A Stripe gift is refunded through Stripe, not just relabeled.
 		}
 		if ( 'completed' === $item->status || 'refunded' === $item->status ) {
@@ -264,6 +263,11 @@ function onf_render_gifts_page() {
 		onf_render_edit_gift_page( absint( $_GET['edit'] ) );
 		return;
 	}
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- routing only.
+	if ( isset( $_GET['refund'] ) ) {
+		onf_render_refund_gift_page( absint( $_GET['refund'] ) );
+		return;
+	}
 	$table   = new ONF_Gifts_List_Table();
 	$filters = onf_gift_filters_from_request();
 	$table->prepare_items();
@@ -328,7 +332,8 @@ function onf_render_gift_notice() {
 		'donor_merged'  => __( 'Donors merged.', 'onf-core' ),
 		'donor_deleted' => __( 'Donor deleted.', 'onf-core' ),
 		'resent'        => __( 'Receipt sent again (see Gifts → Email log).', 'onf-core' ),
-		'refunded'      => __( 'Refunded through Stripe. The gift is now marked Refunded and left the totals.', 'onf-core' ),
+		'refunded'      => __( 'Refunded through Stripe. The gift is now marked Refunded and left the totals. No email was sent to the donor.', 'onf-core' ),
+		'refunded_sent' => __( 'Refunded through Stripe. The gift is now marked Refunded and left the totals. The donor was emailed (see Gifts → Email log).', 'onf-core' ),
 		'gift_saved'    => __( 'Gift updated. Totals are refreshed.', 'onf-core' ),
 		'assigned'      => __( 'Gifts assigned. Totals are refreshed.', 'onf-core' ),
 	);
@@ -601,6 +606,67 @@ function onf_render_email_log_page() {
 	echo '</tbody></table></div>';
 }
 
+function onf_gift_refundable( $gift ) {
+	return $gift && 'stripe' === $gift->source && 'completed' === $gift->status && $gift->stripe_payment_intent;
+}
+
+/**
+ * Confirm a refund, with the choice to email the donor (Bob, 2026-12-10).
+ */
+function onf_render_refund_gift_page( int $gift_id ) {
+	$gift = onf_get_gift( $gift_id );
+	echo '<div class="wrap"><h1>' . esc_html__( 'Refund gift', 'onf-core' ) . '</h1>';
+	if ( ! onf_gift_refundable( $gift ) ) {
+		echo '<p>' . esc_html__( 'Only completed online gifts can be refunded here.', 'onf-core' ) . '</p>';
+		printf( '<p><a href="%s">&larr; %s</a></p></div>', esc_url( admin_url( 'admin.php?page=onf-gifts' ) ), esc_html__( 'Gifts', 'onf-core' ) );
+		return;
+	}
+	$total = (float) $gift->amount + (float) $gift->fee_covered;
+	$name  = trim( $gift->donor_first_name . ' ' . $gift->donor_last_name );
+	$rows  = array(
+		__( 'Refund', 'onf-core' )  => onf_money( $total ) . ( (float) $gift->fee_covered > 0 ? ' ' . sprintf( /* translators: %s: fee */ __( '(includes the %s card fee the donor covered)', 'onf-core' ), onf_money( $gift->fee_covered ) ) : '' ),
+		__( 'Donor', 'onf-core' )   => trim( ( $name ? $name : __( '(no name)', 'onf-core' ) ) . ( $gift->donor_email ? ' · ' . $gift->donor_email : '' ) ),
+		__( 'For', 'onf-core' )     => onf_gift_for_label( $gift ),
+		__( 'Date', 'onf-core' )    => mysql2date( get_option( 'date_format' ), $gift->gift_date ),
+		__( 'Receipt', 'onf-core' ) => $gift->receipt_number ? $gift->receipt_number : '#' . $gift->id,
+	);
+	?>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<input type="hidden" name="action" value="onf_refund_gift">
+		<input type="hidden" name="gift" value="<?php echo (int) $gift->id; ?>">
+		<?php wp_nonce_field( 'onf_refund_gift_' . $gift->id ); ?>
+		<table class="form-table" role="presentation">
+			<?php foreach ( $rows as $label => $value ) : ?>
+				<tr><th><?php echo esc_html( $label ); ?></th><td><?php echo esc_html( $value ); ?></td></tr>
+			<?php endforeach; ?>
+			<tr><th><?php esc_html_e( 'Email', 'onf-core' ); ?></th><td>
+				<?php if ( is_email( $gift->donor_email ) ) : ?>
+					<label><input type="checkbox" name="notify" value="1" checked> <?php esc_html_e( 'Email the donor that the gift was refunded', 'onf-core' ); ?></label>
+					<p class="description">
+						<?php
+						printf(
+							/* translators: %s: link to the settings page */
+							esc_html__( 'Uses the "Donor refund notice" template in %s.', 'onf-core' ),
+							'<a href="' . esc_url( admin_url( 'admin.php?page=onf-settings' ) ) . '">' . esc_html__( 'Gifts → Settings', 'onf-core' ) . '</a>'
+						);
+						?>
+					</p>
+				<?php else : ?>
+					<?php esc_html_e( 'This gift has no donor email, so no email can be sent.', 'onf-core' ); ?>
+				<?php endif; ?>
+			</td></tr>
+		</table>
+		<p><?php esc_html_e( 'The money goes back to the card or account the donor paid with. This cannot be undone.', 'onf-core' ); ?></p>
+		<p>
+			<?php /* translators: %s: amount */ ?>
+			<button type="submit" class="button button-primary"><?php echo esc_html( sprintf( __( 'Refund %s through Stripe', 'onf-core' ), onf_money( $total ) ) ); ?></button>
+			<a href="<?php echo esc_url( admin_url( 'admin.php?page=onf-gifts' ) ); ?>" class="button"><?php esc_html_e( 'Cancel', 'onf-core' ); ?></a>
+		</p>
+	</form>
+	</div>
+	<?php
+}
+
 function onf_render_edit_gift_page( int $gift_id ) {
 	$gift = onf_get_gift( $gift_id );
 	echo '<div class="wrap"><h1>' . esc_html__( 'Edit gift', 'onf-core' ) . '</h1>';
@@ -681,17 +747,20 @@ add_action(
 add_action(
 	'admin_post_onf_refund_gift',
 	static function () {
-		$gift_id = absint( $_GET['gift'] ?? 0 );
+		$gift_id = absint( $_POST['gift'] ?? 0 );
 		if ( ! current_user_can( ONF_GIFTS_CAP ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to do that.', 'onf-core' ) );
 		}
 		check_admin_referer( 'onf_refund_gift_' . $gift_id );
-		$gift = onf_get_gift( $gift_id );
-		$back = admin_url( 'admin.php?page=onf-gifts' );
-		if ( ! $gift || 'stripe' !== $gift->source || 'completed' !== $gift->status || ! $gift->stripe_payment_intent ) {
+		$gift   = onf_get_gift( $gift_id );
+		$back   = admin_url( 'admin.php?page=onf-gifts' );
+		$notify = ! empty( $_POST['notify'] ) && $gift && is_email( $gift->donor_email );
+		if ( ! onf_gift_refundable( $gift ) ) {
 			wp_safe_redirect( add_query_arg( 'onf_error', rawurlencode( __( 'Only completed online gifts can be refunded here.', 'onf-core' ) ), $back ) );
 			exit;
 		}
+		// Store the email choice first: the charge.refunded webhook can mark the gift refunded before Stripe answers us.
+		set_transient( onf_refund_notify_key( $gift_id ), $notify ? 'yes' : 'no', HOUR_IN_SECONDS );
 		$refund = onf_stripe_request(
 			'POST',
 			'refunds',
@@ -699,11 +768,12 @@ add_action(
 			array( 'Idempotency-Key' => 'onf-refund-' . $gift->id )
 		);
 		if ( is_wp_error( $refund ) ) {
+			delete_transient( onf_refund_notify_key( $gift_id ) );
 			wp_safe_redirect( add_query_arg( 'onf_error', rawurlencode( $refund->get_error_message() ), $back ) );
 			exit;
 		}
-		onf_set_gift_status( $gift_id, 'refunded' ); // The charge.refunded webhook arrives too; it's harmless.
-		wp_safe_redirect( add_query_arg( 'onf_msg', 'refunded', $back ) );
+		onf_set_gift_status( $gift_id, 'refunded' ); // The charge.refunded webhook arrives too; whichever is first emails (or not).
+		wp_safe_redirect( add_query_arg( 'onf_msg', $notify ? 'refunded_sent' : 'refunded', $back ) );
 		exit;
 	}
 );

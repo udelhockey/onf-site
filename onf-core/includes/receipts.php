@@ -35,6 +35,7 @@ function onf_gift_tags( $gift ) {
 		'donor_email'        => $gift->donor_email ? $gift->donor_email : __( 'no email', 'onf-core' ),
 		'donor_shown'        => $shown,
 		'amount'             => onf_money( $gift->amount ),
+		'refund_amount'      => onf_money( (float) $gift->amount + (float) $gift->fee_covered ),
 		'fee_line'           => (float) $gift->fee_covered > 0 ? sprintf( ' (+ %s card fee covered by donor)', onf_money( $gift->fee_covered ) ) : '',
 		'date'               => mysql2date( get_option( 'date_format' ), $gift->gift_date ),
 		'receipt_number'     => $gift->receipt_number ? $gift->receipt_number : '#' . $gift->id,
@@ -190,6 +191,49 @@ function onf_send_gift_emails( int $gift_id, array $types = array( 'receipt', 'p
 	}
 	return $done;
 }
+
+/**
+ * Tell the donor their gift was refunded (Bob, 2026-12-10). Only for refunded online donations with an email.
+ */
+function onf_send_refund_email( int $gift_id ) {
+	$gift = onf_get_gift( $gift_id );
+	if ( ! $gift || 'refunded' !== $gift->status || 'stripe' !== $gift->source || 'donation' !== $gift->type || ! is_email( $gift->donor_email ) ) {
+		return false;
+	}
+	$tags = onf_gift_tags( $gift );
+	return onf_send_email(
+		$gift->donor_email,
+		onf_fill_tags( onf_setting( 'refund_subject' ), $tags ),
+		onf_email_html( onf_fill_tags( onf_setting( 'refund_body' ), $tags, true ) ),
+		'refund',
+		$gift_id
+	);
+}
+
+/**
+ * Whether to email the donor about a refund. The Refund button stores the admin's choice before it calls
+ * Stripe; the charge.refunded webhook may arrive first, so whichever marks the gift refunded reads it.
+ * A refund made in the Stripe dashboard has no stored choice and emails the donor.
+ */
+function onf_refund_notify_key( int $gift_id ) {
+	return 'onf_refund_notify_' . $gift_id;
+}
+
+add_action(
+	'onf_gift_status_changed',
+	static function ( $gift_id, $status ) {
+		if ( 'refunded' !== $status ) {
+			return;
+		}
+		$choice = get_transient( onf_refund_notify_key( (int) $gift_id ) );
+		delete_transient( onf_refund_notify_key( (int) $gift_id ) );
+		if ( 'no' !== $choice ) {
+			onf_send_refund_email( (int) $gift_id );
+		}
+	},
+	10,
+	2
+);
 
 /**
  * Build the PDF receipt.

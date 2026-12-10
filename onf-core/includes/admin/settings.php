@@ -181,6 +181,7 @@ function onf_render_settings_page() {
 				<?php
 				foreach ( array(
 					'receipt' => __( 'Donor receipt', 'onf-core' ),
+					'refund'  => __( 'Donor refund notice', 'onf-core' ),
 					'player'  => __( 'Player notification', 'onf-core' ),
 					'admin'   => __( 'Admin notification', 'onf-core' ),
 				) as $key => $label ) :
@@ -190,8 +191,8 @@ function onf_render_settings_page() {
 							<textarea name="<?php echo esc_attr( $key ); ?>_body" rows="10" class="large-text" aria-label="<?php esc_attr_e( 'Message', 'onf-core' ); ?>"><?php echo esc_textarea( $s[ $key . '_body' ] ); ?></textarea></td></tr>
 				<?php endforeach; ?>
 				<tr><th><?php esc_html_e( 'Tags', 'onf-core' ); ?></th>
-					<td><p class="description"><code>{first_name} {donor_name} {donor_email} {donor_shown} {amount} {fee_line} {date} {receipt_number} {for} {for_line} {player} {player_first_name} {event} {event_line} {fund} {message} {message_line} {player_event_total} {source} {payment_method} {ein} {org_name} {org_address} {org_email} {site_url} {sitename}</code></p>
-						<p class="description"><?php esc_html_e( 'Plain text; line breaks are kept. {donor_shown} respects "Anonymous". The donor receipt gets the PDF attached.', 'onf-core' ); ?></p></td></tr>
+					<td><p class="description"><code>{first_name} {donor_name} {donor_email} {donor_shown} {amount} {refund_amount} {fee_line} {date} {receipt_number} {for} {for_line} {player} {player_first_name} {event} {event_line} {fund} {message} {message_line} {player_event_total} {source} {payment_method} {ein} {org_name} {org_address} {org_email} {site_url} {sitename}</code></p>
+						<p class="description"><?php esc_html_e( 'Plain text; line breaks are kept. {donor_shown} respects "Anonymous". The donor receipt gets the PDF attached. The refund notice goes out when an online gift is refunded (from Gifts, where you can choose not to send it, or in Stripe); {refund_amount} includes any card fee the donor covered.', 'onf-core' ); ?></p></td></tr>
 			</table>
 			<?php submit_button(); ?>
 		</form>
@@ -270,13 +271,13 @@ add_action(
 		$new['fee_percent'] = min( 10, max( 0, (float) ( $in['fee_percent'] ?? 0 ) ) );
 		$new['fee_fixed']   = max( 0, round( (float) ( $in['fee_fixed'] ?? 0 ), 2 ) );
 
-		foreach ( array( 'org_name', 'org_tagline', 'org_ein', 'from_name', 'receipt_subject', 'player_subject', 'admin_subject' ) as $key ) {
+		foreach ( array( 'org_name', 'org_tagline', 'org_ein', 'from_name', 'receipt_subject', 'refund_subject', 'player_subject', 'admin_subject' ) as $key ) {
 			$new[ $key ] = sanitize_text_field( $in[ $key ] ?? '' );
 		}
 		foreach ( array( 'org_email', 'from_email' ) as $key ) {
 			$new[ $key ] = sanitize_email( $in[ $key ] ?? '' );
 		}
-		foreach ( array( 'org_address', 'admin_emails', 'receipt_body', 'player_body', 'admin_body' ) as $key ) {
+		foreach ( array( 'org_address', 'admin_emails', 'receipt_body', 'refund_body', 'player_body', 'admin_body' ) as $key ) {
 			$new[ $key ] = sanitize_textarea_field( $in[ $key ] ?? '' );
 		}
 		$new['player_donations'] = 'onf' === ( $in['player_donations'] ?? '' ) ? 'onf' : 'givewp';

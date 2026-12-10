@@ -47,6 +47,9 @@ function onf_settings_defaults() {
 		'receipt_subject'            => 'Donation Receipt',
 		'receipt_body'               => "Dear {first_name},\n\nThank you for your {amount} donation to The Open Net Foundation{for_line}. Your generosity is appreciated!\n\nPlease save this e-mail as your receipt. Receipt number: {receipt_number}. A PDF copy is attached.\n\nThe Open Net Foundation Federal Non-Profit ID is {ein}. No goods or services were provided in exchange for this contribution.\n\nSincerely,\n{org_name}\n{site_url}\n\n{org_address}\n\nQuestions? {org_email}",
 
+		'refund_subject'             => 'Your donation has been refunded',
+		'refund_body'                => "Dear {first_name},\n\nYour {refund_amount} donation to The Open Net Foundation{for_line} on {date} (receipt {receipt_number}) has been refunded to the card or account you paid with. It can take 5–10 business days to show on your statement.\n\nPlease disregard the earlier receipt for this gift.\n\nSincerely,\n{org_name}\n{site_url}\n\nQuestions? {org_email}",
+
 		'player_subject'             => 'New donation for {player}',
 		'player_body'                => "Hi {player_first_name},\n\nA new donation has been made on your Open Net Foundation page{event_line}.\n\nDonor: {donor_shown}\nAmount: {amount}\n{message_line}\nYou have raised {player_event_total}{event_line} so far. Thank you!\n\n{org_name}",
 
