@@ -30,7 +30,7 @@ All phases are done except Phase 4's leftovers. Everything still open is here; t
 - [ ] Donor "look up my receipts" link.
 
 **Look and feel**
-- [x] Style Ninja Forms forms: onf-theme 0.1.16 (2026-12-10) gives them the Donate form look (white card, bordered fields, rink focus ring, brand checkboxes/radios, ice submit button, red errors, ice-tint thank-you box, full-width button on phones). Colors from theme.json (new custom tokens `field-border`, `error`).
+- [x] Style Ninja Forms forms: onf-theme 0.1.16 (2026-12-10) gives them the Donate form look (white card, bordered fields, rink focus ring, brand checkboxes/radios, ice submit button, red errors, ice-tint thank-you box, full-width button on phones). Colors from theme.json (new custom tokens `field-border`, `error`). On live 2026-12-10 (Bob OK); checked on the real Event Registration form (two-column rows fine; the narrow State dropdown cuts "- Select State -").
 - [ ] Idea: team/college colors as player-page decoration (instead of NHL logos).
 - [ ] Wordmark font name (ask the original designer, or WhatTheFont). Not blocking.
 
