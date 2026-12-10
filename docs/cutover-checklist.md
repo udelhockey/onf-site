@@ -54,8 +54,8 @@ Who does what:
 ## 5. Turn live back into live (right after the push)
 
 - [x] **Emails on:** WP Mail SMTP → Misc → turn **off "Do Not Send"**. Send a test email from WP Mail SMTP. Do Not Send is off; the $5 gift's receipt, player and admin emails all sent.
-- [ ] **Zapier on:** Ninja Forms → form 4 (Event Registration) and form 19 (20 Something) → Emails & Actions → switch the **Zapier** actions back on (Google Sheet + Mailchimp).
-  - Checked 2026-12-10: form 4 action 56 on, **57 and 120 off**; form 19 action 118 on. Bob to confirm whether 57/120 were on before (Mailchimp?); the registration test shows whether the sheet gets the row.
+- [x] **Zapier on:** Ninja Forms → form 4 (Event Registration) and form 19 (20 Something) → Emails & Actions → switch the **Zapier** actions back on (Google Sheet + Mailchimp).
+  - Checked 2026-12-10: form 4 action 56 on, **57 and 120 off**; form 19 action 118 on. Bob (2026-12-10): this is what he wants on; leave 57 and 120 off.
 - [x] **GiveWP off:** deactivate GiveWP and its add-ons (Stripe, PDF Receipts, Email Reports, Manual Donations, Elementor widgets). Its tables stay as the archive; don't delete them. (This also takes the copied live Stripe keys out of use.) GiveWP and all add-ons inactive (checked 2026-12-10).
 - [x] **Stripe live mode (Bob enters the keys):** Gifts → Settings: Done 2026-12-10 with a new restricted key `ONF website` (rk_live_; Checkout Sessions W, Charges and Refunds W, Payment Intents R, Customers W, Products W, payment-method items as Stripe set them; no payouts/balance). Test connection OK.
   - Live secret key only (`sk_live_…`); there is no publishable-key field because Stripe Checkout doesn't need one.
