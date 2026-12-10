@@ -31,6 +31,7 @@ All phases are done except Phase 4's leftovers. Everything still open is here; t
 
 **Look and feel**
 - [x] Style Ninja Forms forms: onf-theme 0.1.16 (2026-12-10) gives them the Donate form look (white card, bordered fields, rink focus ring, brand checkboxes/radios, ice submit button, red errors, ice-tint thank-you box, full-width button on phones). Colors from theme.json (new custom tokens `field-border`, `error`). On live 2026-12-10 (Bob OK); checked on the real Event Registration form (two-column rows fine; the narrow State dropdown cuts "- Select State -").
+- [ ] Registration form State dropdown: onf-theme 0.1.17 (2026-12-10, tested locally, not yet on live) gives a one-sixth dropdown after a three-sixths field the room of a one-fourth column (City shrinks to match; the row still adds up), tightens dropdown padding in narrow columns, and stacks all form columns below 768px (Ninja Forms 7 stopped doing that, so on phones City / State / Zip were squeezed side by side, State about 50px wide).
 - [ ] Idea: team/college colors as player-page decoration (instead of NHL logos).
 - [ ] Wordmark font name (ask the original designer, or WhatTheFont). Not blocking.
 

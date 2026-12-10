@@ -3,7 +3,7 @@ Theme Name: ONF
 Theme URI: https://opennetfoundation.org
 Author: Madkel
 Description: Block theme for the Open Net Foundation. Colors, type and spacing live in theme.json (brand guide v1.1). Pairs with the ONF Core plugin for players, events, funds and donations.
-Version: 0.1.16
+Version: 0.1.17
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
@@ -328,6 +328,30 @@ main:focus {
 	background-position: right 0.875rem center;
 	background-repeat: no-repeat;
 	padding-right: 2.5rem;
+	text-overflow: ellipsis;
+}
+/* Dropdowns in narrow columns (e.g. State in a City / State / Zip row): tighter padding so the text fits. */
+.nf-form-cont :is(.one-sixth, .one-fifth, .one-fourth) .nf-field-element select {
+	background-position: right 0.5rem center;
+	padding-left: 0.5rem;
+	padding-right: 1.75rem;
+}
+/* A one-sixth dropdown is too narrow for "- Select State -": when a three-sixths field sits before it, move room across (row still adds up to 3/6 + 1/6). */
+@media (min-width: 768px) {
+	.nf-form-cont nf-field:has(> .three-sixths) + nf-field > .one-sixth:has(select) {
+		width: 23.0769230769%; /* Ninja Forms' one-fourth. */
+	}
+	.nf-form-cont nf-field:has(> .three-sixths):has(+ nf-field > .one-sixth select) > .three-sixths {
+		width: 40.1709401709%; /* three-sixths minus the room given to the dropdown. */
+	}
+}
+/* Below 768px stack the columns (Ninja Forms 7 no longer does): side-by-side fields are too narrow there. */
+@media (max-width: 767px) {
+	.nf-form-cont nf-field > .nf-field-container {
+		float: none;
+		margin-left: 0;
+		width: 100%;
+	}
 }
 .nf-form-cont .nf-field-element input:focus,
 .nf-form-cont .nf-field-element select:focus,
