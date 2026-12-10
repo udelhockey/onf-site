@@ -37,6 +37,8 @@ Who does what:
   - Import.
 - [x] **Reconcile (Claude): matched.** 27 gifts, $2,025; all 22 players match the CSV to the cent; 2026 DuHadaway Cup $1,925 / 26 gifts; Rouxster Shootout $684.14 (+$100 Terry Lemper); 0 emails.
 
+- [x] **Rouxster Shootout bracket synced (2026-12-10):** the bracket is the Tournaments plugin's tournament 34280; live had newer results (match version 47). Copied live's `_tbm_matches` + `_tbm_match_version` to staging; identical to live (MD5). The event is still running (round 4 and the final to play), so it stays open and keeps its menu link. **If a score is entered on live before the push, tell Claude to re-sync.**
+
 ## 3. Safety copies (live, just before the push)
 
 - [ ] SiteGround → Backups → **create a backup of live** (the way back).
