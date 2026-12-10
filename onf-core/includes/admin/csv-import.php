@@ -212,6 +212,23 @@ function onf_csv_import_rows( array $rows, array $choices ) {
 	return $out;
 }
 
+/**
+ * Indexes of the rows that would be imported (not already here, not left out).
+ *
+ * @return int[]
+ */
+function onf_csv_importable_rows( array $rows ) {
+	global $wpdb;
+	$out = array();
+	foreach ( $rows as $i => $row ) {
+		$id = absint( $row['givewp_id'] ?? 0 );
+		if ( $id && '' === onf_csv_row_gift( $row )['skip'] && ! $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . onf_gifts_table() . ' WHERE givewp_id = %d', $id ) ) ) {
+			$out[] = $i;
+		}
+	}
+	return $out;
+}
+
 function onf_render_csv_import_tool() {
 	$key    = 'onf_csv_import_' . get_current_user_id();
 	$error  = '';
@@ -236,8 +253,14 @@ function onf_render_csv_import_tool() {
 				$error = __( 'The upload expired — upload the CSV again.', 'onf-core' );
 			} else {
 				$choices = isset( $_POST['onf_csv'] ) ? map_deep( wp_unslash( (array) $_POST['onf_csv'] ), 'absint' ) : array();
-				$result  = onf_csv_import_rows( $rows, $choices );
-				delete_transient( $key );
+				// Every row that would be imported must have its player/event choice; if the form was cut off, import nothing.
+				$missing = array_diff( onf_csv_importable_rows( $rows ), array_keys( $choices ) );
+				if ( $missing ) {
+					$error = __( 'The form came back incomplete, so nothing was imported. Upload the CSV again.', 'onf-core' );
+				} else {
+					$result = onf_csv_import_rows( $rows, $choices );
+					delete_transient( $key );
+				}
 			}
 		} elseif ( 'cancel' === $step ) {
 			delete_transient( $key );
@@ -278,6 +301,8 @@ function onf_render_csv_import_tool() {
 	$default = absint( $_GET['onf_csv_event'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	$count   = 0;
 	$total   = 0.0;
+	$n_have  = 0;
+	$n_left  = 0;
 
 	echo '<form method="post" action="#onf-csv-import">';
 	wp_nonce_field( 'onf_csv_import' );
@@ -291,7 +316,17 @@ function onf_render_csv_import_tool() {
 		$gift   = onf_csv_row_gift( $row );
 		$id     = absint( $row['givewp_id'] ?? 0 );
 		$have   = $id && $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . onf_gifts_table() . ' WHERE givewp_id = %d', $id ) );
-		$note   = $have ? __( 'already imported — skipped', 'onf-core' ) : ( '' !== $gift['skip'] ? __( 'left out:', 'onf-core' ) . ' ' . $gift['skip'] : '' );
+		// Only rows that would be imported get a row (and dropdowns): a full export has ~2,000 rows, and a dropdown
+		// pair on each would go past PHP's max_input_vars and cut the form off.
+		if ( $have || ! $id ) {
+			++$n_have;
+			continue;
+		}
+		if ( '' !== $gift['skip'] ) {
+			++$n_left;
+			continue;
+		}
+		$note   = '';
 		$player = onf_csv_match_player( $row['form_title'] ?? '' );
 		if ( '' === $note && ! $player ) {
 			$note = __( 'no player matched — pick one', 'onf-core' );
@@ -314,6 +349,8 @@ function onf_render_csv_import_tool() {
 		echo '</select></td><td>' . esc_html( $note ) . '</td></tr>';
 	}
 	echo '</tbody></table>';
+	/* translators: 1: rows already here, 2: rows left out */
+	echo '<p class="description">' . esc_html( sprintf( __( 'Not listed: %1$d donations already here (skipped) and %2$d left out (test mode or not completed).', 'onf-core' ), $n_have, $n_left ) ) . '</p>';
 	/* translators: 1: number of gifts, 2: total */
 	echo '<p><strong>' . esc_html( sprintf( __( 'Ready to import: %1$d completed gifts, %2$s.', 'onf-core' ), $count, onf_display_money( $total, false ) ) ) . '</strong></p>';
 	echo '<p><button class="button button-primary" name="onf_csv_step" value="import" onclick="return confirm(\'' . esc_js( __( 'Import these gifts?', 'onf-core' ) ) . '\');">' . esc_html__( 'Import gifts', 'onf-core' ) . '</button> ';
