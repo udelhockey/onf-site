@@ -48,24 +48,26 @@ Who does what:
 
 ## 4. Push
 
-- [ ] SiteGround → Site Tools → WordPress → Staging → staging2 → **Push to Live** (full push: files and database).
-- [ ] Open https://opennetfoundation.org in a private window: Home, Events, the 2026 DuHadaway Cup, a player page, Donate, About all load on the new design, with `opennetfoundation.org` addresses (no `staging2`).
+- [x] SiteGround → Site Tools → WordPress → Staging → staging2 → **Push to Live** (full push: files and database). Done 2026-12-10.
+- [x] Open https://opennetfoundation.org in a private window: Home, Events, the 2026 DuHadaway Cup, a player page, Donate, About all load on the new design, with `opennetfoundation.org` addresses (no `staging2`). Checked 2026-12-10: siteurl/home are opennetfoundation.org; 0 `staging2` in posts or post meta (only in three log/snapshot options, harmless).
 
 ## 5. Turn live back into live (right after the push)
 
-- [ ] **Emails on:** WP Mail SMTP → Misc → turn **off "Do Not Send"**. Send a test email from WP Mail SMTP.
+- [x] **Emails on:** WP Mail SMTP → Misc → turn **off "Do Not Send"**. Send a test email from WP Mail SMTP. Do Not Send is off; the $5 gift's receipt, player and admin emails all sent.
 - [ ] **Zapier on:** Ninja Forms → form 4 (Event Registration) and form 19 (20 Something) → Emails & Actions → switch the **Zapier** actions back on (Google Sheet + Mailchimp).
-- [ ] **GiveWP off:** deactivate GiveWP and its add-ons (Stripe, PDF Receipts, Email Reports, Manual Donations, Elementor widgets). Its tables stay as the archive; don't delete them. (This also takes the copied live Stripe keys out of use.)
-- [ ] **Stripe live mode (Bob enters the keys):** Gifts → Settings:
+  - Checked 2026-12-10: form 4 action 56 on, **57 and 120 off**; form 19 action 118 on. Bob to confirm whether 57/120 were on before (Mailchimp?); the registration test shows whether the sheet gets the row.
+- [x] **GiveWP off:** deactivate GiveWP and its add-ons (Stripe, PDF Receipts, Email Reports, Manual Donations, Elementor widgets). Its tables stay as the archive; don't delete them. (This also takes the copied live Stripe keys out of use.) GiveWP and all add-ons inactive (checked 2026-12-10).
+- [x] **Stripe live mode (Bob enters the keys):** Gifts → Settings: Done 2026-12-10 with a new restricted key `ONF website` (rk_live_; Checkout Sessions W, Charges and Refunds W, Payment Intents R, Customers W, Products W, payment-method items as Stripe set them; no payouts/balance). Test connection OK.
   - Live secret key only (`sk_live_…`); there is no publishable-key field because Stripe Checkout doesn't need one.
   - Live Stripe dashboard → Developers → Webhooks → add `https://opennetfoundation.org/wp-json/onf/v1/stripe-webhook` with events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`. Paste its signing secret.
   - Switch to **Live** mode, then **Check the Stripe connection**.
   - Clear the test keys (optional; they do nothing in live mode).
 - [ ] **Registration:** Gifts → Settings → Registration form = Event Registration (#4); "Email each registration to" = bob@ + rroux@.
 - [ ] **Giving reports:** Gifts → Reports: check who gets each report and when (they replace GiveWP's Email Reports). Click "Email the latest one to me" once to see one arrive.
-- [ ] **Search engines:** Settings → Reading → "Discourage search engines" stays **unticked**.
-- [ ] **Redirects:** try a few old addresses: `/donation/`, `/2026-duhadaway-cup/`, `/2024-duhadaway-cup-players/`, `/donor-dashboard/`.
+- [x] **Search engines:** Settings → Reading → "Discourage search engines" stays **unticked**. blog_public = 1, robots.txt allows all.
+- [x] **Redirects:** try a few old addresses: `/donation/`, `/2026-duhadaway-cup/`, `/2024-duhadaway-cup-players/`, `/donor-dashboard/`. all four 301 to the right places.
 - [ ] **Real-money test (Bob):** give **$5** from a player page with your own card. The gift lands, the receipt email arrives (with PDF), the player and admin emails arrive, totals update. Then **Refund** it from the Gifts list and check it shows as refunded.
+  - 2026-12-10: gift #1814, $5 to player 5324, live Stripe session, receipt 26-0002, all three emails sent. **Refund still to do.**
 - [ ] **Registration test:** one submission with Bob's details reaches the Google Sheet; delete that row.
 - [ ] Unfreeze live.
 
