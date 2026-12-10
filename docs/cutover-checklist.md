@@ -69,11 +69,13 @@ Who does what:
 - [x] **Real-money test (Bob):** give **$5** from a player page with your own card. The gift lands, the receipt email arrives (with PDF), the player and admin emails arrive, totals update. Then **Refund** it from the Gifts list and check it shows as refunded.
   - 2026-12-10: gift #1814, $5 to player 5324, live Stripe session, receipt 26-0002, all three emails sent. Refunded from Gifts the same day: worked (no donor email; by design, see plan).
 - [x] **Registration test:** one submission with Bob's details reaches the Google Sheet; delete that row. Done 2026-12-10 on a temporary page /ninja-test/ (form 4 isn't on any public page while no event is open): submission saved (#35176), Zapier → sheet, onf-core registration email sent.
-- [ ] Unfreeze live.
+- [x] Unfreeze live. **Cutover done 2026-12-10 (Bob).**
 
 - [x] **onf-core 0.21.0 on live (2026-12-10):** refund email + "Email the donor" checkbox. Uploaded by Claude through Chrome with Bob's OK; active, site pages 200, "Donor refund notice" template showing in Gifts → Settings.
 
 - [x] **Live clean-up (2026-12-10):** Rich's notification address changed to rouxr@comcast.net (Gifts → Settings admin + registration emails; Ninja Forms form 4 "Email Roux" and form 19 admin email; reports already had it). His WordPress login and donor record still use rroux@infosolutionsllc.com (his own account, unchanged). Old Bluehost `favicon.ico` in public_html renamed by Bob; `/favicon.ico` now redirects to the ONF site icon. 52 GiveWP "Give Donor" user accounts deleted (Bob approved; donor records in Gifts → Donors untouched). Roles removed: Give Donor/Manager/Accountant/Worker and WooCommerce Customer/Shop Manager; `view_give_forms` cap removed from users 1 and 2. Users left: Bob (1, 57), Rich (2), Lindsay (3).
+
+- [ ] **When the next event opens registration:** submit form 4 once from the event's registration page and check the player lands on the event (Players → From registration). Trash the temporary /ninja-test/ page if it is still there.
 
 ## 6. Tidy up (live, within a few days)
 
@@ -89,7 +91,7 @@ Who does what:
 - [ ] **Registration form, same sitting as the Zap re-map:** add College, College Class Year, High School, High School Grad Year, Current Team, Jersey Size if missing; Favorite NHL Team becomes a dropdown; re-map the Zapier → Google Sheet step; one test submission, delete its row.
 - [ ] Phase 4: rebuild the old Elementor pages on the new templates, then remove Elementor / Elementor Pro and Ultimate Addons.
 - [ ] Still open from before: real dates for old events, staff photos and bios, logos for the remaining draft sponsors.
-- [ ] Update `docs/plan.md`: cutover done, GiveWP retired, dates.
+- [x] Update `docs/plan.md`: cutover done, GiveWP retired, dates.
 
 ## Way back (if something goes badly on the day)
 

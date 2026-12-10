@@ -9,12 +9,12 @@ Read `docs/plan.md` first. It holds every decision, the data model, open items a
 
 ## Environments
 - Staging: https://staging2.opennetfoundation.org (WordPress 7.1, PHP 8.2, SiteGround). Reached through the WPVibe MCP server (free plan: ~100 calls per rolling 24 h — batch SQL into few calls).
-- Live: https://opennetfoundation.org — do not change live until cutover (Phase 5).
-- Staging safety (keep it this way): GiveWP test mode ON, WP Mail SMTP "Do Not Send" ON, all Ninja Forms Zapier actions inactive. onf-core Stripe is in TEST mode (live mode is impossible off opennetfoundation.org).
+- Live: https://opennetfoundation.org — **cut over 2026-12-10**: runs onf-theme + onf-core, Stripe LIVE mode, real emails and Zapier on. Changes to live need Bob's OK each time; never print or use its Stripe keys.
+- Staging safety (keep it this way): GiveWP test mode ON, WP Mail SMTP "Do Not Send" ON, all Ninja Forms Zapier actions inactive. onf-core Stripe is in TEST mode (live mode is impossible off opennetfoundation.org). After a staging refresh from live, switch these back on first (Do Not Send, Zapier off).
 - Staging holds a copy of LIVE Stripe keys inside GiveWP settings (copied from live). Never print or use them. Also never print the `onf_settings` option (it holds the Stripe test keys) — read individual non-secret keys only.
 
 ## Working rules
-- Bob is the human in the loop; he builds player pages and approves anything that goes live. **Staging uploads are Claude's job (Bob, 2026-12-01):** Claude uploads the zips and clicks the tool buttons on staging through Bob's Chrome (Claude in Chrome, Bob's logged-in session; Bob handles any login or security check), then verifies with read-only WPVibe queries. Live stays Bob's click until cutover.
+- Bob is the human in the loop; he builds player pages and approves anything that goes live. **Staging uploads are Claude's job (Bob, 2026-12-01):** Claude uploads the zips and clicks the tool buttons on staging through Bob's Chrome (Claude in Chrome, Bob's logged-in session; Bob handles any login or security check), then verifies with read-only WPVibe queries. Live: Claude may upload/click only with Bob's OK for that change.
 - Bob is new to git. Commit with clear messages and push to `origin main` when a piece of work is done; explain git steps in plain words.
 - Bump the plugin/theme `Version:` header (and `ONF_CORE_VERSION`) on every change.
 - To install on staging: build the zip from the committed code — `git archive --format=zip --prefix=onf-core/ -o onf-core-X.Y.Z.zip HEAD:onf-core` (zips are git-ignored) — and upload it in wp-admin through Chrome (Plugins → Add New → Upload → Replace current with uploaded; themes: Appearance → Themes → Add New → Upload).
