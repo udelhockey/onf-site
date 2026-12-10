@@ -16,7 +16,7 @@ Who does what:
 
 ## 1. Already done on staging
 
-- [x] onf-core **0.20.1** (giving reports; Nemours + Tender Hearts on About) and onf-theme **0.1.15** (Donate in the phone menu) (2026-12-10). WordPress 7.1.5.
+- [x] onf-core **0.20.2** (giving reports; Nemours + Tender Hearts on About; CSV import fix) and onf-theme **0.1.15** (Donate in the phone menu) (2026-12-10). WordPress 7.1.5.
 - [x] Registration hook test passed (2026-12-08). Registration form = Event Registration (#4).
 - [x] Player pages cleaned up (old GiveWP forms, donor lists, EliteProspects embeds, sponsor logos removed; Undo kept). Sponsor fixes: Bryon DuHadaway → DuHadaway Tool & Die; Luxury Hardware = "Jewelry Exchange of Delaware"; Jim Kelly no sponsor.
 - [x] Staging test gifts and test page deleted; totals match live's GiveWP for everything before Oct 14.
@@ -28,14 +28,14 @@ Who does what:
 ## 2. Bring live's donations onto staging (the freeze starts here)
 
 - [ ] **Stripe check (Bob):** you can log in to the live Stripe account, and payouts show no GiveWP fee on gifts since Nov 22.
-- [ ] **Pick the day:** a quiet weekday, no event open, about 2 hours. Sections 2–5 happen the same day.
-- [ ] **Freeze live (Bob):** from now until the push, no gifts, registrations or edits on live. (Optional: a banner, or just do it at a quiet hour.)
-- [ ] **Export from live (Bob):** GiveWP → Donations → Tools → Export → Donations CSV. Tick every column, including Donation ID, Amount, Status, Payment Mode, Date, Time, Form Title, first/last name, email, company, address, comment, anonymous. Save to the Mac.
-- [ ] **Import on staging (Claude):** Tools → ONF Migration → **Import gifts from a GiveWP CSV**.
+- [x] **Pick the day:** Bob, 2026-12-10 (today).
+- [x] **Freeze live (Bob):** from the export on 2026-12-10.
+- [x] **Export from live (Bob):** `give-export-payments-12-10-2026.csv` (1,883 rows; in onf-site, git-ignored — delete it after cutover).
+- [x] **Import on staging (Claude), 2026-12-10, onf-core 0.20.2:** imported 27, skipped 1,782 already here and 74 not completed.
   - Upload the CSV; check the preview.
   - Set every event to **2026 DuHadaway Cup**, then change **Terry Lemper's** row (his form 34410) to **2026 Rouxster Shootout**.
   - Import.
-- [ ] **Reconcile (Claude):** 27 gifts, **$2,025**, each player's total matches live's GiveWP; test-mode rows left out; 0 emails sent.
+- [x] **Reconcile (Claude): matched.** 27 gifts, $2,025; all 22 players match the CSV to the cent; 2026 DuHadaway Cup $1,925 / 26 gifts; Rouxster Shootout $684.14 (+$100 Terry Lemper); 0 emails.
 
 ## 3. Safety copies (live, just before the push)
 
