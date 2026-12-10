@@ -62,13 +62,13 @@ Who does what:
   - Live Stripe dashboard → Developers → Webhooks → add `https://opennetfoundation.org/wp-json/onf/v1/stripe-webhook` with events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`. Paste its signing secret.
   - Switch to **Live** mode, then **Check the Stripe connection**.
   - Clear the test keys (optional; they do nothing in live mode).
-- [ ] **Registration:** Gifts → Settings → Registration form = Event Registration (#4); "Email each registration to" = bob@ + rroux@.
+- [x] **Registration:** Gifts → Settings → Registration form = Event Registration (#4); "Email each registration to" = bob@ + rroux@.
 - [ ] **Giving reports:** Gifts → Reports: check who gets each report and when (they replace GiveWP's Email Reports). Click "Email the latest one to me" once to see one arrive.
 - [x] **Search engines:** Settings → Reading → "Discourage search engines" stays **unticked**. blog_public = 1, robots.txt allows all.
 - [x] **Redirects:** try a few old addresses: `/donation/`, `/2026-duhadaway-cup/`, `/2024-duhadaway-cup-players/`, `/donor-dashboard/`. all four 301 to the right places.
 - [x] **Real-money test (Bob):** give **$5** from a player page with your own card. The gift lands, the receipt email arrives (with PDF), the player and admin emails arrive, totals update. Then **Refund** it from the Gifts list and check it shows as refunded.
   - 2026-12-10: gift #1814, $5 to player 5324, live Stripe session, receipt 26-0002, all three emails sent. Refunded from Gifts the same day: worked (no donor email; by design, see plan).
-- [ ] **Registration test:** one submission with Bob's details reaches the Google Sheet; delete that row.
+- [x] **Registration test:** one submission with Bob's details reaches the Google Sheet; delete that row. Done 2026-12-10 on a temporary page /ninja-test/ (form 4 isn't on any public page while no event is open): submission saved (#35176), Zapier → sheet, onf-core registration email sent.
 - [ ] Unfreeze live.
 
 - [x] **onf-core 0.21.0 on live (2026-12-10):** refund email + "Email the donor" checkbox. Uploaded by Claude through Chrome with Bob's OK; active, site pages 200, "Donor refund notice" template showing in Gifts → Settings.
