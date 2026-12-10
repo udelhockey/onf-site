@@ -66,8 +66,8 @@ Who does what:
 - [ ] **Giving reports:** Gifts → Reports: check who gets each report and when (they replace GiveWP's Email Reports). Click "Email the latest one to me" once to see one arrive.
 - [x] **Search engines:** Settings → Reading → "Discourage search engines" stays **unticked**. blog_public = 1, robots.txt allows all.
 - [x] **Redirects:** try a few old addresses: `/donation/`, `/2026-duhadaway-cup/`, `/2024-duhadaway-cup-players/`, `/donor-dashboard/`. all four 301 to the right places.
-- [ ] **Real-money test (Bob):** give **$5** from a player page with your own card. The gift lands, the receipt email arrives (with PDF), the player and admin emails arrive, totals update. Then **Refund** it from the Gifts list and check it shows as refunded.
-  - 2026-12-10: gift #1814, $5 to player 5324, live Stripe session, receipt 26-0002, all three emails sent. **Refund still to do.**
+- [x] **Real-money test (Bob):** give **$5** from a player page with your own card. The gift lands, the receipt email arrives (with PDF), the player and admin emails arrive, totals update. Then **Refund** it from the Gifts list and check it shows as refunded.
+  - 2026-12-10: gift #1814, $5 to player 5324, live Stripe session, receipt 26-0002, all three emails sent. Refunded from Gifts the same day: worked (no donor email; by design, see plan).
 - [ ] **Registration test:** one submission with Bob's details reaches the Google Sheet; delete that row.
 - [ ] Unfreeze live.
 
