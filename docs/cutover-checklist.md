@@ -16,7 +16,7 @@ Who does what:
 
 ## 1. Already done on staging
 
-- [x] onf-core **0.20.0** (giving reports) and onf-theme **0.1.14** (2026-12-08). WordPress 7.1.5.
+- [x] onf-core **0.20.1** (giving reports; Nemours + Tender Hearts on About) and onf-theme **0.1.15** (Donate in the phone menu) (2026-12-10). WordPress 7.1.5.
 - [x] Registration hook test passed (2026-12-08). Registration form = Event Registration (#4).
 - [x] Player pages cleaned up (old GiveWP forms, donor lists, EliteProspects embeds, sponsor logos removed; Undo kept). Sponsor fixes: Bryon DuHadaway → DuHadaway Tool & Die; Luxury Hardware = "Jewelry Exchange of Delaware"; Jim Kelly no sponsor.
 - [x] Staging test gifts and test page deleted; totals match live's GiveWP for everything before Oct 14.
