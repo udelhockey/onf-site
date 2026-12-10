@@ -57,7 +57,7 @@ Who does what:
 - [ ] **Zapier on:** Ninja Forms → form 4 (Event Registration) and form 19 (20 Something) → Emails & Actions → switch the **Zapier** actions back on (Google Sheet + Mailchimp).
 - [ ] **GiveWP off:** deactivate GiveWP and its add-ons (Stripe, PDF Receipts, Email Reports, Manual Donations, Elementor widgets). Its tables stay as the archive; don't delete them. (This also takes the copied live Stripe keys out of use.)
 - [ ] **Stripe live mode (Bob enters the keys):** Gifts → Settings:
-  - Live publishable + secret key.
+  - Live secret key only (`sk_live_…`); there is no publishable-key field because Stripe Checkout doesn't need one.
   - Live Stripe dashboard → Developers → Webhooks → add `https://opennetfoundation.org/wp-json/onf/v1/stripe-webhook` with events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`. Paste its signing secret.
   - Switch to **Live** mode, then **Check the Stripe connection**.
   - Clear the test keys (optional; they do nothing in live mode).
