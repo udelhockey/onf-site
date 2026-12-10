@@ -79,11 +79,13 @@ Who does what:
 
 ## 6. Tidy up (live, within a few days)
 
-- [ ] Move **Donation Confirmation** and the five **Donor Dashboard** pages to Trash (their addresses redirect to `/donate/`).
-- [ ] Delete plugins: Jetpack, iframe. Deactivate Classic Editor.
-- [ ] Delete legacy Ninja Forms 6, 8, 13, 14, 15, 18 and their Zaps (after the section 3 export).
-- [ ] Templates → Theme Builder (Elementor): set "player -general", "ONF Header" and the other Theme Builder templates to Draft if they still show anywhere.
+- [x] Move **Donation Confirmation** and the five **Donor Dashboard** pages to Trash (their addresses redirect to `/donate/`).
+- [x] Delete plugins: Jetpack, iframe. Deactivate Classic Editor.
+- [x] Delete legacy Ninja Forms 6, 8, 13, 14, 15, 18 and their Zaps (after the section 3 export).
+- [x] Templates → Theme Builder (Elementor): set "player -general", "ONF Header" and the other Theme Builder templates to Draft if they still show anywhere.
 - [ ] Keep staging as it is for a week as a reference; then refresh it from live (SiteGround → Staging → create new copy) and switch its safety settings back on (Do Not Send, Zapier off, Stripe test).
+
+- Done 2026-12-10: the six pages trashed (106, 4510, 4557, 4636, 4642, 4722; addresses still 301 to /donate/). Jetpack and iframe were already gone and Classic Editor already inactive (the push brought staging's plugins). Forms 6/8/13/14/15/18 already gone (deleted on staging). Elementor templates set to Draft: ONF Header (3641), Covid-19 popup (3743), player -general (4211), player - DuHadaway Cup (32503), Duhadaway Cup (32922). Kept: Default Kit (3631, styles the old Elementor pages) and player-loop (4368). Home, a player, the DuHadaway event, About and the bracket all load on the ONF header with no Elementor header.
 
 ## 7. After cutover
 
