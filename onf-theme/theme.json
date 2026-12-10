@@ -84,7 +84,9 @@
 		},
 		"custom": {
 			"radius": { "button": "4px", "card": "10px" },
-			"button-text-on-ice": "#06222E"
+			"button-text-on-ice": "#06222E",
+			"field-border": "#B8BEC4",
+			"error": "#B42318"
 		},
 		"blocks": {
 			"core/button": {
