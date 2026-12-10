@@ -99,3 +99,5 @@ Who does what:
 
 1. **Before section 5's real-money test:** SiteGround → Backups → restore the section 3 backup. Live is exactly as it was this morning (old design, GiveWP).
 2. **After real gifts have come in through ONF:** fix forward if at all possible. If you must restore, every ONF gift is still in Stripe and can be re-entered as a manual gift.
+
+- [x] **onf-theme 0.1.17 + onf-core 0.22.0 on live (2026-12-10):** State dropdown fits, form columns stack on phones; event cards show Register + Donate, event buttons spaced, optional "Dates as shown" field. Uploaded by Claude through Chrome with Bob's OK; onf-theme active, onf-core active, /events/ 200 with the new buttons.
