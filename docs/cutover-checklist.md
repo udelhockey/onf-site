@@ -71,6 +71,8 @@ Who does what:
 - [ ] **Registration test:** one submission with Bob's details reaches the Google Sheet; delete that row.
 - [ ] Unfreeze live.
 
+- [x] **onf-core 0.21.0 on live (2026-12-10):** refund email + "Email the donor" checkbox. Uploaded by Claude through Chrome with Bob's OK; active, site pages 200, "Donor refund notice" template showing in Gifts → Settings.
+
 ## 6. Tidy up (live, within a few days)
 
 - [ ] Move **Donation Confirmation** and the five **Donor Dashboard** pages to Trash (their addresses redirect to `/donate/`).
