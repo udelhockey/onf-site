@@ -22,6 +22,7 @@ Who does what:
 - [x] Staging test gifts and test page deleted; totals match live's GiveWP for everything before Oct 14.
 - [x] Redirects (Gifts → Settings → Old addresses) in place, including `/2026-duhadaway-cup/` → the new event (checked: lands on `/events/2026-duhadaway-cup/`).
 - [x] **2026 DuHadaway Cup** made on staging (2026-12-08): event 35163, Nov 11, 2026, Skating Club of Wilmington, benefits Tender Hearts, Closed, series DuHadaway Cup. New player **Bill Browne** (35164: defenseman, shoots left, Wilmington, DE, photo from live). Roster: 23 players.
+- [x] Contact page (2026-12-10, client request): contact form plus a "Get in touch" box with the mailing address, how to mail a check, and the 501(c)(3) / EIN line (same details as the footer).
 - [x] GiveWP licence lapsed (Bob, 2026-12-08); off-site backup done.
 
 ## 2. Bring live's donations onto staging (the freeze starts here)

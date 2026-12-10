@@ -6,3 +6,5 @@ vendor/
 .idea/
 .vscode/
 *.log
+# Exports with donor details: never commit
+*.csv
