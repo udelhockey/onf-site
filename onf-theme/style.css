@@ -3,7 +3,7 @@ Theme Name: ONF
 Theme URI: https://opennetfoundation.org
 Author: Madkel
 Description: Block theme for the Open Net Foundation. Colors, type and spacing live in theme.json (brand guide v1.1). Pairs with the ONF Core plugin for players, events, funds and donations.
-Version: 0.1.14
+Version: 0.1.15
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
@@ -49,6 +49,21 @@ Text Domain: onf-theme
 }
 .onf-header .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation-item {
 	font-size: var(--wp--preset--font-size--large);
+}
+/* Donate in the phone menu: only inside the open header menu, as a button (functions.php adds the item). */
+.onf-nav-donate {
+	display: none !important;
+}
+.onf-header .wp-block-navigation__responsive-container.is-menu-open .onf-nav-donate {
+	display: flex !important;
+	margin-top: var(--wp--preset--spacing--30);
+}
+.onf-header .wp-block-navigation__responsive-container.is-menu-open .onf-nav-donate .wp-block-navigation-item__content {
+	background: var(--wp--preset--color--ice);
+	color: var(--wp--preset--color--navy);
+	border-radius: 6px;
+	padding: 0.6rem 1.5rem;
+	font-weight: 700;
 }
 
 /* Eyebrow on navy: Ice Blue (Rink Blue fails contrast there). */

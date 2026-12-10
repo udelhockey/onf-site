@@ -143,12 +143,16 @@ function onf_about_page_content() {
 		array( 'BHCU for Kids Foundation', '2022/04/bhcu-for-kids.png' ),
 		array( 'Delaware Sled Snipers', '2015/09/SnipersLogo.jpg' ),
 		array( 'Ronald McDonald House', '2022/04/rmhc.png' ),
+		array( 'Nemours Children’s Health', '2015/08/nemours-hospital.jpg', 'https://www.nemours.org/' ),
+		array( 'Tender Hearts', '2025/10/Tender-Hearts-LOGO.png', 'https://tenderheartsde.org/' ),
 	) as $logo ) {
 		$id = onf_attachment_by_file( $logo[1] );
 		if ( ! $id ) {
 			continue;
 		}
-		$logos .= "\n<!-- wp:image " . wp_json_encode( array( 'id' => $id, 'sizeSlug' => 'medium', 'linkDestination' => 'none' ) ) . " -->\n<figure class=\"wp-block-image size-medium\"><img src=\"" . esc_url( wp_get_attachment_image_url( $id, 'medium' ) ) . '" alt="' . esc_attr( $logo[0] ) . '" class="wp-image-' . (int) $id . "\"/></figure>\n<!-- /wp:image -->\n";
+		$img    = '<img src="' . esc_url( wp_get_attachment_image_url( $id, 'medium' ) ) . '" alt="' . esc_attr( $logo[0] ) . '" class="wp-image-' . (int) $id . '"/>';
+		$img    = empty( $logo[2] ) ? $img : '<a href="' . esc_url( $logo[2] ) . '">' . $img . '</a>';
+		$logos .= "\n<!-- wp:image " . wp_json_encode( array( 'id' => $id, 'sizeSlug' => 'medium', 'linkDestination' => empty( $logo[2] ) ? 'none' : 'custom' ) ) . " -->\n<figure class=\"wp-block-image size-medium\">" . $img . "</figure>\n<!-- /wp:image -->\n";
 	}
 	$p = static fn( $text ) => "<!-- wp:paragraph -->\n<p>" . $text . "</p>\n<!-- /wp:paragraph -->\n\n";
 	$staff = onf_staff_page_url() ? onf_staff_page_url() : home_url( '/staff/' );
@@ -183,7 +187,7 @@ function onf_about_page_content() {
 <h2 class="wp-block-heading">' . esc_html__( 'Who we support', 'onf-core' ) . '</h2>
 <!-- /wp:heading -->
 
-' . $p( 'We started our journey by raising money to support Juvenile Arthritis research at AI DuPont Nemours. We continue to support the fight against Juvenile Arthritis and over the years we have done many other events to support the funding needed to help other childhood related illness and disease. Our efforts have raised hundreds of thousands of dollars to support Juvenile Arthritis (Arthritis Foundation), Teen Mental illness (NAMI), Autism (Autism Delaware), At Risk Youth (BHCU for Kids Foundation), Disabled Youth (Delaware Sled Snipers), Youth Social Skills Deficits (Collage), Ronald McDonald House.' )
+' . $p( 'We started our journey by raising money to support Juvenile Arthritis research at AI DuPont Nemours. We continue to support the fight against Juvenile Arthritis and over the years we have done many other events to support the funding needed to help other childhood related illness and disease. Our efforts have raised hundreds of thousands of dollars to support Juvenile Arthritis (Arthritis Foundation), Teen Mental illness (NAMI), Autism (Autism Delaware), At Risk Youth (BHCU for Kids Foundation), Disabled Youth (Delaware Sled Snipers), Youth Social Skills Deficits (Collage), Ronald McDonald House, Tender Hearts.' )
 	. $p( 'The Open Net Foundation allocates a significant portion of funds raised to help fight Juvenile Arthritis. Funds are also allocated to various other causes based on review by the Foundation’s Board of Directors. Over the years these other organizations and individuals supported have included, Arthritis Foundation, AI DuPont Nemours, Autism Delaware, SLED Hockey, Zachery Malmstrom (Adaptive Bike), Collage, American Lung Association and others.' )
 	. ( '' !== $logos ? '<!-- wp:gallery {"imageCrop":false,"linkTo":"none","sizeSlug":"medium","align":"wide","className":"is-style-logo-grid"} -->
 <figure class="wp-block-gallery alignwide has-nested-images columns-default is-style-logo-grid">' . $logos . '</figure>

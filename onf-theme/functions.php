@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ONF_THEME_VERSION', '0.1.14' );
+define( 'ONF_THEME_VERSION', '0.1.15' );
 
 add_action(
 	'wp_enqueue_scripts',
@@ -114,5 +114,22 @@ add_action(
 				'label' => __( 'Logo on dark', 'onf-theme' ),
 			)
 		);
+	}
+);
+
+/*
+ * Donate inside the phone menu. When the menu is open it covers the header's Donate button, so add Donate as the
+ * last menu item. Added at render time, so it stays however the menu is edited in the Site Editor. CSS shows it
+ * only inside the open header menu (style.css, "Donate in the phone menu").
+ */
+add_filter(
+	'render_block_core/navigation',
+	static function ( $html ) {
+		$at = strrpos( $html, '</ul>' );
+		if ( false === $at || str_contains( $html, 'onf-nav-donate' ) ) {
+			return $html;
+		}
+		$item = '<li class="wp-block-navigation-item onf-nav-donate"><a class="wp-block-navigation-item__content" href="' . esc_url( onf_theme_donate_url() ) . '">' . esc_html__( 'Donate', 'onf-theme' ) . '</a></li>';
+		return substr_replace( $html, $item, $at, 0 );
 	}
 );
