@@ -73,6 +73,8 @@ Who does what:
 
 - [x] **onf-core 0.21.0 on live (2026-12-10):** refund email + "Email the donor" checkbox. Uploaded by Claude through Chrome with Bob's OK; active, site pages 200, "Donor refund notice" template showing in Gifts → Settings.
 
+- [x] **Live clean-up (2026-12-10):** Rich's notification address changed to rouxr@comcast.net (Gifts → Settings admin + registration emails; Ninja Forms form 4 "Email Roux" and form 19 admin email; reports already had it). His WordPress login and donor record still use rroux@infosolutionsllc.com (his own account, unchanged). Old Bluehost `favicon.ico` in public_html renamed by Bob; `/favicon.ico` now redirects to the ONF site icon. 52 GiveWP "Give Donor" user accounts deleted (Bob approved; donor records in Gifts → Donors untouched). Roles removed: Give Donor/Manager/Accountant/Worker and WooCommerce Customer/Shop Manager; `view_give_forms` cap removed from users 1 and 2. Users left: Bob (1, 57), Rich (2), Lindsay (3).
+
 ## 6. Tidy up (live, within a few days)
 
 - [ ] Move **Donation Confirmation** and the five **Donor Dashboard** pages to Trash (their addresses redirect to `/donate/`).
