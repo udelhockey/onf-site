@@ -51,9 +51,10 @@ function onf_field_groups() {
 				'title'   => __( 'Event details', 'onf-core' ),
 				'private' => false,
 				'fields'  => array(
-					'status'      => array( __( 'Status', 'onf-core' ), 'select', onf_event_statuses() ),
+					'status'      => array( __( 'Status (Registration open: Register and Donate buttons; Fundraising: Donate only; Closed: finished, under Past events)', 'onf-core' ), 'select', onf_event_statuses() ),
 					'start_date'  => array( __( 'Start date', 'onf-core' ), 'date' ),
-					'end_date'    => array( __( 'End date', 'onf-core' ), 'date' ),
+					'end_date'    => array( __( 'End date (last day of a multi-day event)', 'onf-core' ), 'date' ),
+					'dates_text'  => array( __( 'Dates as shown (optional, for days that aren\'t back to back, e.g. "June 27–28 and July 11, 2026"; empty = built from the start and end date)', 'onf-core' ), 'text' ),
 					'venue'       => array( __( 'Venue', 'onf-core' ), 'text' ),
 					'goal'        => array( __( 'Event goal ($)', 'onf-core' ), 'number' ),
 					'player_goal' => array( __( 'Default player goal ($)', 'onf-core' ), 'number' ),

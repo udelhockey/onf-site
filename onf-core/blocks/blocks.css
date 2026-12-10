@@ -687,7 +687,11 @@ a.onf-leader__name:hover {
 	content: "@ ";
 	opacity: 0.7;
 }
+/* The block prints plain button markup (no layout gap from the editor), so space the buttons here. */
 .onf-event-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem 1rem;
 	margin-top: 1.25rem !important;
 }
 
@@ -777,11 +781,15 @@ a.onf-leader__name:hover {
 	font-size: var(--wp--preset--font-size--small, 0.9375rem);
 }
 .onf-card__cta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.625rem;
 	margin-top: auto !important;
 	padding-top: 0.5rem;
 }
 .onf-card__button {
 	background: var(--onf-ice);
+	border: 2px solid var(--onf-ice);
 	border-radius: var(--wp--custom--radius--button, 4px);
 	color: var(--wp--custom--button-text-on-ice, #06222e);
 	display: inline-block;
@@ -792,7 +800,14 @@ a.onf-leader__name:hover {
 }
 .onf-card__button:hover {
 	background: var(--onf-rink);
+	border-color: var(--onf-rink);
 	color: #fff;
+}
+/* Second button (Donate beside Register): outlined, so Register leads. */
+.onf-card__button--outline {
+	background: transparent;
+	border-color: var(--onf-navy);
+	color: var(--onf-navy);
 }
 
 /* Large cards (style "Large"; Donate page): usually only a few events or funds at a time.

@@ -237,8 +237,13 @@ function onf_event_is_open( int $event_id ) {
 
 /**
  * "June 2 – 16, 2026", "Nov 28 – Dec 1, 2026", "June 2, 2026"; just the year when no date is set.
+ * The event's "Dates as shown" text, when filled in, wins.
  */
 function onf_event_dates( int $event_id ) {
+	$text = trim( (string) get_post_meta( $event_id, 'dates_text', true ) );
+	if ( '' !== $text ) {
+		return $text; // Typed by hand, e.g. "June 27–28 and July 11, 2026".
+	}
 	$start = (string) get_post_meta( $event_id, 'start_date', true );
 	$end   = (string) get_post_meta( $event_id, 'end_date', true );
 	$s     = $start ? strtotime( $start ) : 0;
@@ -1226,15 +1231,18 @@ function onf_render_cards_block( $a, $content, $block ) {
 			}
 			if ( $open ) {
 				$html .= $sum['total'] > 0 ? onf_progress_bar( $sum['total'], $goal ) : '';
-				$reg   = 'registration' === get_post_meta( $id, 'status', true ) ? (string) get_post_meta( $id, 'registration_url', true ) : '';
+				// Registration open also takes gifts, so such a card shows Register and Donate side by side.
+				$reg  = 'registration' === get_post_meta( $id, 'status', true ) ? (string) get_post_meta( $id, 'registration_url', true ) : '';
+				$give = $players ? onf_event_players_url( $id ) : $url . '#onf-donate'; // With a roster, gifts happen on player pages.
+				$html .= '<p class="onf-card__cta">';
 				if ( $reg ) {
-					$cta = array( $reg, __( 'Register', 'onf-core' ) );
-				} elseif ( $players ) {
-					$cta = array( onf_event_players_url( $id ), __( 'Find a player to support', 'onf-core' ) ); // Gifts happen on player pages.
+					$html .= '<a class="onf-card__button" href="' . esc_url( $reg ) . '">' . esc_html__( 'Register', 'onf-core' ) . '</a>'
+						. '<a class="onf-card__button onf-card__button--outline" href="' . esc_url( $give ) . '">' . esc_html__( 'Donate', 'onf-core' ) . '</a>';
 				} else {
-					$cta = array( $url . '#onf-donate', __( 'Donate', 'onf-core' ) );
+					$label = $players ? __( 'Find a player to support', 'onf-core' ) : __( 'Donate', 'onf-core' );
+					$html .= '<a class="onf-card__button" href="' . esc_url( $give ) . '">' . esc_html( $label ) . '</a>';
 				}
-				$html .= '<p class="onf-card__cta"><a class="onf-card__button" href="' . esc_url( $cta[0] ) . '">' . esc_html( $cta[1] ) . '</a></p>';
+				$html .= '</p>';
 			}
 		}
 		$html .= '</div></li>';
