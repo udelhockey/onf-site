@@ -37,6 +37,10 @@ All phases are done except Phase 4's leftovers. Everything still open is here; t
 - [ ] Idea: team/college colors as player-page decoration (instead of NHL logos).
 - [ ] Wordmark font name (ask the original designer, or WhatTheFont). Not blocking.
 
+**Bracket (Rouxster Shootout, tournament 34280, page /2026-rouxster-shootout-bracket/)**
+- [ ] Public bracket stopped updating (2026-12-17): results save fine (match version 58) but SiteGround's page cache keeps serving an old copy, because the bracket plugin saves in the background and SiteGround never clears that page. onf-core 0.22.1 clears the cached copy of every published page showing a tournament whenever its bracket data changes (tested locally with stubs). Not yet on live.
+- [ ] "Can't remove a player": the plugin only allows removing a player from a match that has no result yet (it answers "Cannot remove players from a completed match"); to change a finished match, Clear Result first. Waiting on Bob's exact steps / message to confirm.
+
 **Housekeeping**
 - [ ] Inactive plugins that could be deleted: ACF, My Custom Functions, Sidebar Manager, WP Bulk Delete, Post Type Switcher, Simple Analytics, SiteGround AI Agent, MC4WP. **Keep the GiveWP plugins installed but off** (deleting may run its uninstall and drop the archive tables).
 - [ ] Duplicator Pro: scheduled backups fail; check and run a fresh backup of the new site. Confirm SiteGround's daily backups cover live.
