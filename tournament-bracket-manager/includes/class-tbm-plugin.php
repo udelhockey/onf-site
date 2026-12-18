@@ -27,6 +27,9 @@ class TBM_Plugin {
     /** @var TBM_Settings */
     public $settings;
 
+    /** @var TBM_Cache */
+    public $cache;
+
     /**
      * Singleton accessor.
      */
@@ -46,6 +49,7 @@ class TBM_Plugin {
         $this->admin    = new TBM_Admin();
         $this->frontend = new TBM_Frontend();
         $this->settings = new TBM_Settings();
+        $this->cache    = new TBM_Cache();
 
         // Load textdomain.
         add_action( 'init', array( $this, 'load_textdomain' ) );

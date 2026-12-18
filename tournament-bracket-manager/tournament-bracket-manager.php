@@ -1,11 +1,11 @@
 <?php
 /**
  * Plugin Name: Tournament Bracket Manager
- * Plugin URI:  https://example.com/tournament-bracket-manager
+ * Plugin URI:  https://www.madkel.com
  * Description: Create and manage single-elimination tournament brackets with player integration, manual/random seeding, and frontend admin controls.
- * Version:     1.3.1
- * Author:      Bob
- * Author URI:  https://example.com
+ * Version:     1.3.2
+ * Author:      Madkel
+ * Author URI:  https://www.madkel.com
  * License:     GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: tournament-bracket-manager
@@ -17,7 +17,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Plugin constants.
-define( 'TBM_VERSION', '1.3.1' );
+define( 'TBM_VERSION', '1.3.2' );
 define( 'TBM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TBM_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'TBM_PLUGIN_FILE', __FILE__ );
@@ -25,6 +25,7 @@ define( 'TBM_PLUGIN_FILE', __FILE__ );
 // Autoload includes.
 require_once TBM_PLUGIN_DIR . 'includes/class-tbm-bracket.php';
 require_once TBM_PLUGIN_DIR . 'includes/class-tbm-cpt.php';
+require_once TBM_PLUGIN_DIR . 'includes/class-tbm-cache.php';
 require_once TBM_PLUGIN_DIR . 'includes/class-tbm-ajax.php';
 require_once TBM_PLUGIN_DIR . 'includes/class-tbm-admin.php';
 require_once TBM_PLUGIN_DIR . 'includes/class-tbm-frontend.php';
